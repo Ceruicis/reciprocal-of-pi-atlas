@@ -1,0 +1,322 @@
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const repo='https://github.com/Ceruicis/reciprocal-of-pi-atlas', notes=repo+'/blob/main/notes/';
+const data=window.ATLAS, count=data.reduce((n,f)=>n+f.items.length,0);
+let en=false;
+try{en=localStorage.getItem('atlas.lang')==='en'}catch{}
+const t=(zh,eng)=>en?eng:zh, fmt=n=>n.toLocaleString('en-US');
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const ic={
+ github:'<path stroke="none" fill="currentColor" d="M12 .7A11.6 11.6 0 0 0 8.3 23.3c.6.1.8-.2.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.1.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.7 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.2-3.1 0 0 1-.4 3.2 1.2a11 11 0 0 1 5.8 0c2.3-1.6 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.1a4.7 4.7 0 0 1 1.2 3.2c0 4.4-2.7 5.4-5.4 5.7.5.4.9 1.1.9 2.2v3.3c0 .4.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/>',
+ north:'<path d="M6 18 18 6M6 6h12v12"/>',arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+ chevron:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',
+ search:'<circle cx="10.6" cy="10.6" r="6.9"/><path d="m16 16 5 5"/>',
+ filter:'<path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
+ sort:'<path d="M8 4v16m-4-4 4 4 4-4M16 20V4m-4 4 4-4 4 4"/>',
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+ copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/>',
+ link:'<path d="m9 15 6-6m-5-3 1-1a5.65 5.65 0 0 1 8 8l-3 3m-2 2-1 1a5.65 5.65 0 0 1-8-8l3-3"/>',
+ globe:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/>',
+ close:'<path d="M6 6l12 12M18 6 6 18"/>',check:'<path d="m5 12 4 4 10-10"/>',
+ book:'<path d="M12 6Q7 3 3 5v14q4-2 9 1 5-3 9-1V5q-4-2-9 1v14"/>',
+};
+const icon=(key,w=18)=>'<svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+ic[key]+'</svg>';
+function math(src,display=false){
+ return katex.renderToString(src,{displayMode:display,throwOnError:false,strict:false,trust:false,maxExpand:2000});
+}
+const block=(expr,cls='')=>'<div class="equation '+cls+'" tabindex="0">'+math(expr,true)+'</div>';
+function ext(h,text,cls=''){return '<a class="'+cls+'" href="'+h+'" target="_blank" rel="noopener">'+text+icon('north',14)+'</a>'}
+const cats=()=>({all:t('全部','All'),hyp:t('超几何','Hypergeometric'),bin:t('组合数','Binomial'),tri:t('三项式','Trinomial'),cyc:t('循环','Cyclic')});
+const catMatch=(f,cat)=>cat==='all'||cat===f.cat||cat===f.also;
+const title=f=>esc(en?f.en:f.zh);
+const fixed=(v,d=3)=>parseFloat(v.toPrecision(d)).toString();
+const speed=r=>(-Math.log10(r.rho));
+const rate=(r,d=5)=>r.rho<.0001?math(r.rho.toExponential(d-1).replace(/e([+-]?\d+)/,'\\times10^{$1}')):fixed(r.rho,d);
+const norm=s=>s.toLowerCase().normalize('NFKC').replace(/[−–]/g,'-').replaceAll('，',',').replace(/[\s\\{}]/g,'');
+const familySearch=new Map(),recordSearch=new Map();
+for(const f of data){
+ familySearch.set(f,norm([f.zh,f.en,f.id,f.terms,f.formula,...(f.rules||[]).map(r=>r.id)].join(' ')));
+ for(const r of f.items){
+  const label=r.order?String(r.order)+'F'+(r.order-1)+' '+r.order+'阶':'';
+  const tag=r.degree+'次 degree'+r.degree;
+  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.eq,r.q,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10)].join(' | ')));
+ }
+}
+const filterTokens=q=>q.trim().split(/\s+/).map(norm).filter(Boolean);
+function recMatch(r,token){
+ if(/^(sc\d\d|dc\d{3}|ta\d{3}|ho\d{3}|(i{1,3}|iv|v|vii|[untrhcab])\d+|cy\d-\d+)$/.test(token)) return r.id.toLowerCase()===token||!!r.aliases?.some(a=>token===a.toLowerCase());
+ if(/^\d{4,}$/.test(token))return new RegExp('(^|\\D)'+token+'(\\D|$)').test(recordSearch.get(r));
+ return recordSearch.get(r).includes(token);
+}
+const state={q:'',cat:'all',sort:'default',degree:'',order:'',fast:'',filters:false,m:5};
+const byId=(f,id)=>f.items.find(r=>r.id===id);
+const cleanQ=s=>s.replaceAll(' ','');
+function results(){
+ const query=filterTokens(state.q), found=[];
+ for(const f of data){
+  if(!catMatch(f,state.cat))continue;
+  const left=query.filter(token=>!familySearch.get(f).includes(token));
+  const items=f.items.filter(r=>(!state.degree||(state.degree==='5+'?r.degree>=5:+state.degree===r.degree))&&(!state.order||(+state.order===r.order))&&(!state.fast||speed(r)>=Number(state.fast))&&left.every(tok=>recMatch(r,tok)));
+  if(!items.length)continue;
+  if(state.sort==='fast'||state.sort==='slow')items.sort((a,b)=>(state.sort==='fast'?1:-1)*(a.rho-b.rho));
+  let pick=items[0];
+  if(!['fast','slow'].includes(state.sort))pick=items.find(r=>r.id===f.pick)||pick;
+  found.push({f,items,pick});
+ }
+ if(state.sort==='fast'||state.sort==='slow')found.sort((a,b)=>(state.sort==='fast'?1:-1)*(a.pick.rho-b.pick.rho));
+ if(state.sort==='count')found.sort((a,b)=>b.items.length-a.items.length);
+ return found;
+}
+function shell(section){
+ const item=(where,zh,eng)=>'<a '+(section===where?'aria-current="page" ':'')+'href="#'+where+'">'+t(zh,eng)+'</a>';
+ document.documentElement.lang=en?'en':'zh-CN';
+ $('#mast').innerHTML='<a class="logo" href="#atlas"><img src="mark.svg" alt="" width="35" height="35">Pi Atlas</a><nav>'+item('atlas','公式图谱','Atlas')+item('methods','方法笔记','Methods')+item('about','关于','About')+'</nav><div class="right"><button id="lang" aria-label="'+t('Switch to English','切换中文')+'">'+icon('globe',17)+t('EN','中文')+'</button><span></span>'+ext(repo,icon('github',19)+'<span>GitHub</span>','github')+'</div>';
+ $('#lang').onclick=()=>{en=!en;try{localStorage.setItem('atlas.lang',en?'en':'zh')}catch{};route(true)};
+ $('#foot').innerHTML='<a href="#atlas"><img src="mark.svg" alt="" width="24" height="24">Pi Atlas</a><span>'+t('公式、参数与推导笔记','Series, parameters and derivations')+'</span>'+ext(repo,'GitHub');
+}
+const heroTitle=()=>t('<i>1<span>/</span>π</i> 级数图谱','Series for <i>1<span>/</span>π</i>');
+function rosette(m){
+ const tau=2*Math.PI, r=n=>Math.round(100*n)/100;
+ let lines='',curve='',mark,axes='',ticks='';
+ for(let i=-12;i<=12;i++){
+  axes+='<path d="M'+i*23+' -155v310"/>';
+  if(Math.abs(i)<=6)axes+='<path d="M-295 '+i*23+'h590"/>';
+ }
+ for(let i=0;i<72;i++){
+  ticks+='<path transform="rotate('+i*5+')" d="M0 -130v'+(i%6?3:7)+'"/>';
+ }
+ for(let j=0;j<41;j++){
+  let points='';
+  const h=j/40;
+  for(let i=0;i<=540;i++){
+   const a=i*tau/540, b=(1-m)*a + .93*(h-.5);
+   const x=(69+h*21)*Math.cos(a)+(56-21*h)*Math.cos(b);
+   const y=(69+h*21)*Math.sin(a)+(56-21*h)*Math.sin(b);
+   let phi=-.30+1.4*(h-.5),xx=x*Math.cos(phi)-y*Math.sin(phi),yy=x*Math.sin(phi)+y*Math.cos(phi);
+   points+=(i===0?'M':'L')+r(xx)+' '+r(yy);
+   if(j===28&&i===0)mark=[xx,yy];
+  }
+  if(j===28)curve=points;
+  else lines+='<path stroke-opacity="'+(.48+.37*Math.abs(2*h-1))+'" d="'+points+'Z"/>';
+ }
+ return '<svg class="plot" role="img" aria-label="'+t('具有 '+m+' 重旋转对称的曲线族','Curves with '+m+'-fold rotational symmetry')+'" viewBox="-290 -152 580 304"><defs><radialGradient id="fade"><stop offset="0.22" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient><mask id="mask"><rect x="-290" y="-152" width="580" height="304" fill="url(#fade)"/></mask></defs><g fill="none"><g mask="url(#mask)" stroke="#aac0ec" stroke-width=".75">'+axes+'</g><g stroke="#b3c6e6" stroke-width=".75"><path d="M-237 0h474M0-146v292"/><circle r="125" stroke-dasharray="3 4"/><circle r="69" stroke-dasharray="2 4"/>'+ticks+'</g><g stroke="#224fbc" stroke-width=".92">'+lines+'</g><path d="'+curve+'Z" stroke="#e25730" stroke-width="1.45"/><circle r="4.3" cx="'+mark[0]+'" cy="'+mark[1]+'" fill="#e25730" stroke="#fff" stroke-width="1.2"/></g><g fill="#687e9e" font-size="12" font-style="italic" font-family="Georgia"><text x="214" y="-9">Re</text><text x="7" y="-134">Im</text></g></svg>';
+}
+function draw(){
+ $('#plot').innerHTML=rosette(state.m);
+ $('#orderLabel').innerHTML='<i>m</i> = '+state.m;
+}
+function select(id,options,current,cls=''){
+ return '<div class="select '+cls+'">'+(id==='sort'?icon('sort',16):'')+'<select id="'+id+'" aria-label="'+esc(options[0][1])+'">'+options.map(([k,v])=>'<option value="'+k+'" '+(String(k)===current?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+icon('down',14)+'</div>';
+}
+function search(id,ph,val=''){
+ return '<div class="search">'+icon('search',19)+'<input id="'+id+'" type="search" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'" value="'+esc(val)+'" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>';
+}
+function home(){
+ document.title=t('1/π 级数图谱','Series for 1/π')+' · Pi Atlas';
+ const orders=Array.from(new Set(data.flatMap(f=>f.items.map(r=>r.order).filter(Boolean)))).sort((a,b)=>a-b);
+ const stat=(n,w)=>'<div><b>'+n+'</b>'+w+'</div>';
+ const selectSet=select('degree',[['',t('全部权重次数','All degrees')],...[1,2,3,4,'5+'].map(n=>[n,t(n+' 次权重','Degree '+n)])],state.degree)+select('order',[['',t('全部超几何阶数','All orders')],...orders.map(n=>[n,n+'F'+(n-1)])],state.order)+select('fast',[['',t('全部收敛速度','All speeds')],...[1,2,4,8,12].map(n=>[n,'≥ '+n+t(' 位 / 项',' digits / term')])],state.fast);
+ $('#main').innerHTML='<section class="hero"><div class="wrap intro"><div class="introtext"><div class="eyebrow"><span></span>RECIPROCAL OF PI ATLAS</div><h1>'+heroTitle()+'</h1><p>'+t('按参数族整理的 Ramanujan 型级数，收录公式、收敛比与推导。','An index of Ramanujan-type series, grouped by family, with convergence rates and derivations.')+'</p><div class="stats">'+stat(data.length,t('公式族','families'))+stat(fmt(count),t('具体公式','series'))+stat(Math.max(...orders),t('最高阶数','max. order'))+'</div></div><div class="art"><div id="plot"></div><div class="plotnav"><button id="prevM" aria-label="'+t('减小对称阶数','Decrease symmetry order')+'">'+icon('chevron',16)+'</button><span id="orderLabel"></span><button id="nextM" aria-label="'+t('增加对称阶数','Increase symmetry order')+'">'+icon('chevron',16)+'</button></div></div></div></section>'+
+ '<section class="wrap catalog"><div class="toolbar">'+search('find',t('搜索公式、参数、编号或作者','Find a series, parameter, ID or author'),state.q)+'<button id="filters" class="btn" aria-expanded="'+state.filters+'">'+icon('filter',17)+t('筛选','Filter')+'<i></i></button>'+select('sort',[['default',t('默认排序','Default order')],['fast',t('收敛最快','Fastest first')],['slow',t('收敛最慢','Slowest first')],['count',t('条目最多','Most entries')]],state.sort)+'<button class="btn export" id="export">'+icon('download',17)+t('导出数据','Export')+'</button></div>'+
+ '<div id="advanced" '+(state.filters?'':'hidden')+'>'+selectSet+'<button class="bare" data-reset>'+t('清除筛选','Clear filters')+'</button></div><div class="tabrow"><div id="cats"></div><span id="matches" aria-live="polite"></span></div><div id="rows"></div></section>';
+ draw();
+ $('#prevM').onclick=()=>{state.m=state.m===3?9:state.m-1;draw()};
+ $('#nextM').onclick=()=>{state.m=state.m===9?3:state.m+1;draw()};
+ $('#find').oninput=e=>{state.q=e.target.value;table()};
+ $('#filters').onclick=()=>{state.filters=!state.filters;$('#advanced').hidden=!state.filters;$('#filters').setAttribute('aria-expanded',state.filters)};
+ $('#export').onclick=()=>exportData(results().map(({f,items,pick})=>({...f,items,pick:pick.id})),'pi-atlas');
+ for(const key of ['sort','degree','order','fast'])$('#'+key).onchange=e=>{state[key]=e.target.value;table()};
+ table();
+}
+
+function motif(f){
+ const idx=data.indexOf(f),m=[5,4,7,6,3,8,6,4,5,5,7,6,4,5,6,7][idx%16];
+ let g='';
+ for(let j=0;j<m;j++){
+  const deg=360*j/m;
+  let path=['<ellipse rx="8.6" ry="13" cy="-6"/>','<ellipse rx="11" ry="15.8" cy="-4" transform="rotate(28)"/>','<path d="M0-20C-16-9-16 7 0 11C16 7 16-9 0-20Z"/>','<circle r="11.7" cy="-8"/>','<path d="M0-19Q-21-8-4 13Q12 16 0-19Z"/>'][idx%5];
+  g+='<g transform="rotate('+deg+')">'+path+'</g>';
+ }
+ return '<svg aria-hidden="true" class="motif" viewBox="-22 -22 44 44" fill="none" stroke="currentColor" stroke-width=".85">'+g+'</svg>';
+}
+function preview(f,r){
+ const pretty={
+ SC05:'\\sum_{n\\ge0}\\frac{B_n A_n(16,-25)}{96^{2n}}(31+182n)=\\frac{189}{2\\pi}',
+ TA165:'\\sum_{n\\ge0}\\frac{(4n)!}{(n!)^4}\\frac{1103+26390n}{396^{4n}}=\\frac{9801}{2\\sqrt2\\,\\pi}',
+ TA166:'\\sum_{n\\ge0}\\frac{(6n)!}{(3n)!(n!)^3}\\frac{13591409+545140134n}{(-640320)^{3n}}=\\frac{426880\\sqrt{10005}}{\\pi}',
+ VII7:'\\sum_{n\\ge0}\\binom{2n}n T_n(73,576)^2\\frac{435257+2800512n}{434^{2n}}=\\frac{10406669}{2\\sqrt6\\,\\pi}',
+ DC001:'\\sum_{n\\ge0}\\frac{(1/6,1/4,1/2,3/4,5/6)_n}{(1)_n^3(4/3,5/3)_n}\\frac{P(n)}{(-640000)^n}=\\frac{102400}{\\pi}'
+ };
+ let s=pretty[r.id]||formula(f,r);
+ if(s.includes('aligned')||s.length>202||r.order>9)return r.order?'{}_{'+r.order+'}F_{'+(r.order-1)+'}\\quad\\cdot\\quad \\deg P='+r.degree+'\\qquad '+(r.q&&r.q.length<28?'q='+frac(r.q):'|\\rho|\\approx '+r.rho.toExponential(5).replace(/e([+-]?\d+)/,'\\times10^{$1}')):f.formula;
+ return s.replace('\\sum_{n=0}^{\\infty}','\\sum_{n\\ge0}').replace('\\sum_{n=0}^\\infty','\\sum_{n\\ge0}');
+}
+function fitRows(){
+ if($('#list'))centerEntry();
+ for(const el of $$('.sample')){
+  const k=el.querySelector('.katex');if(!k||!el.clientWidth)continue;
+  el.style.fontSize='16px';
+  const scale=Math.min(1,(el.clientWidth-4)/k.getBoundingClientRect().width);
+  if(scale<.73&&el.dataset.fallback){el.innerHTML=math(el.dataset.fallback,true);el.removeAttribute('data-fallback');el.style.fontSize='15px'}
+  el.style.fontSize=Math.min(16,parseFloat(el.style.fontSize)*(el.clientWidth-5)/el.querySelector('.katex').getBoundingClientRect().width)+'px';
+ }
+}
+function table(){
+ const out=results(),size=out.reduce((n,r)=>n+r.items.length,0);
+ $('#cats').innerHTML=Object.entries(cats()).map(([id,label])=>'<button data-cat="'+id+'" aria-pressed="'+(id===state.cat)+'">'+label+'<span>'+data.filter(f=>catMatch(f,id)).length+'</span></button>').join('');
+ $('#matches').textContent=t(out.length+' 族 · '+fmt(size)+' 条',out.length+' families · '+fmt(size)+' series');
+ $('#export').disabled=!size;
+ const nf=['degree','order','fast'].reduce((n,k)=>n+!!state[k],0);
+ $('#filters i').textContent=nf||'';
+ const reset='<button class="bare" data-reset>'+t('重置搜索与筛选','Reset search and filters')+'</button>';
+ if(!size){$('#rows').innerHTML='<div class="empty">'+icon('search',28)+'<h3>'+t('没有匹配的公式','No matching series')+'</h3>'+reset+'</div>';return}
+ let rows='<div class="grid labels"><div>'+t('公式族','Family')+'</div><div>'+t('代表公式 / 参数','Series / parameters')+'</div><div>'+t('收敛因子','Rate')+' '+math('|\\rho|')+'</div><div>'+t('条目','Entries')+'</div><div></div></div>';
+ for(const {f,items,pick:r} of out){
+  const name=f.id+' <span>·</span> '+cats()[f.cat],digits=speed(r);
+  const alt=r.order?'{}_{'+r.order+'}F_{'+(r.order-1)+'}\\qquad \\deg P='+r.degree+'\\qquad '+(r.q&&r.q.length<=28?'q='+frac(r.q):'|\\rho|\\approx '+r.rho.toExponential(4).replace(/e([+-]?\d+)/,'\\times10^{$1}')):'';
+  rows+='<a class="grid row" href="#f/'+f.id+'/'+r.id+'" aria-label="'+title(f)+' · '+r.id+'"><div class="name">'+motif(f)+'<div><b>'+title(f)+'</b><small>'+name+'</small></div></div>'+
+   '<div class="sample" data-fallback="'+esc(alt)+'">'+math(preview(f,r),true)+'</div>'+
+   '<div class="rho" title="'+esc(digits.toPrecision(6)+t(' 位 / 项',' digits per term'))+'"><span>'+rate(r,5)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.max(2,100*Math.log1p(digits)/Math.log(30)))+'%"></i></div></div><div class="num">'+items.length+'</div><div class="go">'+icon('arrow',19)+'</div></a>';
+ }
+ $('#rows').innerHTML=rows;fitRows();
+}
+function notify(msg){let s=$('#status');s.textContent=msg;s.classList.add('pop');clearTimeout(notify.timer);notify.timer=setTimeout(()=>s.classList.remove('pop'),2400)}
+function exportData(rows,id){
+ if(!rows.length)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download=id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ notify(t('已导出当前结果','Exported current selection'));
+}
+async function copy(text){
+ try{await navigator.clipboard.writeText(text)}catch{
+  const a=document.createElement('textarea');a.value=text;a.style.cssText='position:fixed;left:0;bottom:0;height:1px;opacity:.01';document.body.append(a);a.select();
+  const ok=document.execCommand('copy');a.remove();if(!ok){prompt(t('请复制以下内容','Copy the following'),text);return}
+ }
+ notify(t('已复制到剪贴板','Copied to clipboard'));
+}
+let selected='',inside='',backY=0;
+function choose(f,r){
+ selected=r.id;
+ const origin=r.source||f.source;
+ const basic=[['ID',r.id],[t('收敛因子','Rate')+' '+math('|\\rho|'),rate(r,8)],[t('渐近位数 / 项','Digits / term'),fixed(speed(r),7)],[t('权重次数','Degree'),r.degree]];
+ if(r.order)basic.push([t('超几何阶数','Order'),r.order]);
+ const info=basic.map(([a,b])=>'<div><small>'+a+'</small><span>'+b+'</span></div>').join('');
+ const sources=[origin,...(f.id==='SC'&&r.id!=='SC11'?['ten_corner_series_zh']:[]),...(origin==='cycles_3_6_zh'?['cycles_3_6_proof_zh']:[]),...(f.id==='DCU'?['circle_hour_families_zh']:[])];
+ const lab=key=>key==='ten_corner_series_zh'?t('十条公式表','Table of ten series'):key==='cycles_3_6_proof_zh'?t('推导','Derivation'):key==='circle_hour_families_zh'?t('参数通式','Parameter formulas'):key==='two_angle_one_over_pi_results_zh'||key==='cycles_3_6_zh'?t('原始公式表','Source table'):t('推导笔记','Derivation notes');
+ const heading=r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
+ let panels=defs(f,r).map(s=>block(s)).join('');
+ if(r.A&&r.order>9)panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+r.P.split(',').map((v,i)=>'<div>'+math('p_{'+i+'}')+'<code>'+esc(v)+'</code></div>').join('')+'</div></details>';
+ const aliases=r.aliases?.length?'<p class="aliases">'+t('原表编号','Source IDs')+'　'+r.aliases.map(esc).join(' · ')+'</p>':'';
+ const mainEq=block(formula(f,r),'primary');
+ const exact=texText(f,r);
+ const shared=f.items.length>1&&formula(f,r)!==f.formula?'<details><summary>'+t('本族记号与通式','Family notation')+'</summary>'+block(f.formula)+f.defs.map(s=>block(s)).join('')+'</details>':'';
+ const rules=f.rules?'<details id="rules"><summary>'+t('三个连续参数通式','Three parameter identities')+'</summary>'+f.rules.map(v=>'<h4>'+v.id+'</h4>'+block(v.defs[0])+block(v.eq)).join('')+'</details>':'';
+ const aliasSearch=filterTokens(state.q);
+ const coef=r.order>9&&r.P?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
+ $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(notes+origin+'.md',t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+
+ (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+panels+'</section>':'')+aliases+rules+shared+
+ '<details><summary>LaTeX</summary><pre>'+esc(exact)+'</pre></details>'+
+ '<div class="sources">'+icon('book',18)+sources.map(v=>ext(notes+v+'.md',lab(v))).join('')+'</div>'+
+ '<p class="caption">'+t('长公式可横向滚动。收敛因子按通项绝对值的根值上极限计算。','Scroll long equations sideways. The rate is the root limsup of the absolute summands. Source notes are in Chinese.')+'</p>';
+ if(f.rules?.some(v=>aliasSearch.includes(v.id.toLowerCase())))$('#rules').open=true;
+ $('#copy').onclick=()=>copy(exact);
+ $('#link').onclick=()=>copy(location.href);
+ document.title=r.id+' · '+(en?f.en:f.zh)+' · Pi Atlas';
+}
+function centerEntry(){
+ const el=$('#list [aria-current]');
+ if(el)$('#list').scrollTop=el.offsetTop-Math.max(10,($('#list').clientHeight-el.offsetHeight)/2);
+}
+function sidebar(f){
+ const tokens=filterTokens(inside);
+ let subset=f.items.filter(r=>tokens.every(k=>recMatch(r,k)));
+ if(state.sort==='fast'||state.sort==='slow')subset.sort((a,b)=>(state.sort==='fast'?1:-1)*(a.rho-b.rho));
+ $('#subcount').textContent=fmt(subset.length)+' / '+fmt(f.items.length);
+ $('#list').innerHTML=subset.length?subset.map(r=>'<a href="#f/'+f.id+'/'+r.id+'" '+(selected===r.id?'aria-current="true"':'')+'><strong>'+r.id+'</strong><span>'+rate(r,4)+'</span></a>').join(''):'<button class="bare" id="resetIn">'+t('清空族内搜索','Reset family search')+'</button>';
+ centerEntry();
+ document.fonts.ready.then(centerEntry);
+}
+function detail(f,r,same){
+ if(!same)inside='';
+ $('#main').innerHTML='<article class="wrap detail"><a class="back" href="#atlas">'+icon('arrow',17)+t('返回图谱','Back to atlas')+'</a><div class="familyHead">'+motif(f)+'<div><span class="eyebrow">'+f.id+'　/　'+cats()[f.cat]+'</span><h1>'+title(f)+'</h1></div><button id="familyDL" class="btn">'+icon('download',17)+t('导出本族','Export family')+'</button></div>'+
+ '<div class="split"><aside><div class="subhead"><b>'+t('族内公式','Entries')+'</b><span id="subcount"></span></div>'+search('inside',t('编号、参数或系数','ID or parameter'),inside)+'<div class="subhead tiny"><span>'+t('编号','ID')+'</span><span>'+math('|\\rho|')+'</span></div><div id="list"></div></aside><div id="focus"></div></div></article>';
+ choose(f,r);sidebar(f);
+ $('#inside').oninput=e=>{inside=e.target.value;sidebar(f)};
+ $('#familyDL').onclick=()=>exportData([f],'pi-atlas-'+f.id);
+}
+
+function article(mode){
+ const isAbout=mode==='about';
+ const name=isAbout?t('关于图谱','About the atlas'):t('从角点到级数','From corners to series');
+ document.title=name+' · Pi Atlas';
+ const sc=byId(data[0],'SC05');
+ const para=(zh,en)=>'<p>'+t(zh,en)+'</p>', h=(zh,en)=>'<h2>'+t(zh,en)+'</h2>';
+ const homeLink='<a href="#atlas" class="back">'+icon('arrow',17)+t('返回图谱','Back to atlas')+'</a>';
+ let body;
+ if(isAbout){
+  body=para('Pi Atlas 汇集 '+fmt(count)+' 条关于 1/π 的级数，按参数族或共同的构造分成 '+data.length+' 组。每组在目录中只出现一次，点开即可切换具体取值。','Pi Atlas groups '+fmt(count)+' series for 1/π into '+data.length+' families by shared parameters or construction. Open a family to inspect individual specializations.')+
+  h('收录范围','Scope')+
+  para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
+  para('孙智伟的三项式编号沿用原清单。图谱也收录超 Catalan 数、Franel 数、Apéry 数与其他组合数内和。条目数按所列参数计算，代数变换可能联系不同条目。目录中的收录顺序与文献优先权无关。','The trinomial series use Zhi-Wei Sun’s numbering. Other entries involve super Catalan, Franel and Apéry numbers and nested binomial sums. Algebraic transformations may relate different records. Inclusion makes no claim of priority.')+
+  h('怎样读表','Reading the index')+para('默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
+  block('|\\rho|=\\limsup_{n\\to\\infty}|u_n|^{1/n},\\qquad d=-\\log_{10}|\\rho|')+
+  para('同一公式可以有多个来源编号。输入 SC05、VII7、1103、−1/640000 或 109F108 即可查找。按 / 定位搜索框。导出数据保存当前筛选结果，族内的导出按钮保存整个族。','Try SC05, VII7, 1103, −1/640000 or 109F108. Press / to focus search. Export saves the current selection. On a detail page it saves the whole family.')+
+  h('数据与笔记','Data and notes')+
+  para('式中 (a)ₙ 是上升阶乘，参数列表表示其乘积。DC 和 HO 条目的多项式系数按次数从小到大保存，整数和有理数以字符串保存。近似值用于排序或选取代数根。原始推导与核验范围见各条所附资料。','Parenthesized lists denote products of rising factorials. DC and HO coefficients are stored in ascending order as exact strings. Decimals specify sorting values or identify algebraic roots. The linked notes describe the derivations and scope of checks.')+
+  block('(a)_n=\\prod_{j=0}^{n-1}(a+j),\\qquad (A)_n=\\prod_{a\\in A}(a)_n')+
+  para('封面用两种相反方向的复旋转绘制曲线。调节 m 可以改变旋转对称的阶数。','The cover draws curves from two counter-rotating complex exponentials. Change m to vary their rotational symmetry.')+
+  '<div class="sources">'+ext(repo+'/tree/main/notes',t('中文笔记与脚本','Notes and scripts'))+ext(repo,t('GitHub 仓库','GitHub repository'))+'</div>';
+ }else{
+  body=para('以 <a href="#f/SC/SC05">SC05</a> 为例。为什么权重是 31 + 182n？先把组合数写成两个角的平均，再看哪两个积分能给出这个一次式。','Take <a href="#f/SC/SC05">SC05</a>. Where does the weight 31 + 182n come from? Write the binomial sum as an average over two angles, then look for two integrals whose linear combination gives the weight.')+
+  block(preview(data[0],sc))+data[0].defs.map(s=>block(s)).join('')+
+  h('把内和写成矩','The inner sum as a moment')+
+  para('取独立均匀的两角，令 x 和 y 分别等于各自余弦加一后的一半。用尖括号表示平均。两次应用贝塔积分得到','Choose two independent uniform angles. Let x and y be half of one plus the corresponding cosine. With brackets denoting expectation, two beta integrals give')+
+  block('p=xy,\\quad h=(1-x)(1-y),\\quad w=\\frac{p}{9}-\\frac{25h}{144},\\qquad\\langle w^n\\rangle=\\frac{A_n(16,-25)}{(16\\cdot144)^n}.')+
+  para('这里 |w| ≤ 25/144，可逐项展开并求导。把级数左边乘以 π，得到','Since |w| ≤ 25/144, termwise expansion and differentiation are valid. Multiplying the series by π gives')+
+  block('\\pi\\left\\langle\\frac{31+60w}{(1-w)^{3/2}}\\right\\rangle,\\qquad 60=182/2-31.')+
+  h('用两条曲线消元','Elimination with two curves')+
+  block('\\mathcal L(a,b,c)=\\pi\\left\\langle\\frac{a+bp+ch}{(1-w)^{3/2}}\\right\\rangle.')+
+  para('沿两条代数曲线配平方，分别得到下列边界积分。曲线的具体选择和角点通量计算见文末证明。','Completing a square along two algebraic curves gives two boundary integrals. The linked proof gives the curves and the corner flux calculation.')+
+  block('\\mathcal L(18,2,-5)=54,\\qquad \\mathcal L(3,-19,10)=0.')+
+  para('消去与 w 无关的方向，剩下的分子恰好是 31 + 60w。','Eliminate the direction independent of w to leave exactly 31 + 60w in the numerator.')+
+  block('\\tfrac74(18,2,-5)-\\tfrac16(3,-19,10)=\\left(31,\\tfrac{20}3,-\\tfrac{125}{12}\\right).')+
+  para('因此常数为 7 × 54 / 4 = 189/2。把积分展开，就得到开头的公式。','The constant is 7 × 54 / 4 = 189/2. Expanding the integral gives the stated series.')+
+  '<div class="sources">'+ext(notes+'ten_corner_proof_zh.md',t('完整证明','Proof in Chinese'))+ext(notes+'ten_corner_series.py',t('精确核验脚本','Verification script'))+'<a href="#f/SC/SC05">'+t('看同族公式','Explore this family')+icon('arrow',16)+'</a></div>'+
+  h('其他构造','Further constructions')+
+  '<div class="sources">'+ext(notes+'ramanujan_1103_two_angle_proof_zh.md','Ramanujan 1103')+ext(notes+'sun_vii7_square_zh.md',t('孙智伟 VII7','Sun VII7'))+ext(notes+'circle_hour_families_zh.md',t('双圆参数族','Two-circle families'))+ext(notes+'cycles_3_6_proof_zh.md',t('循环构造','Cyclic constructions'))+'</div>';
+ }
+ $('#main').innerHTML='<article class="wrap prose">'+homeLink+'<div class="eyebrow"><span></span>'+(isAbout?'PI ATLAS':'METHODS')+'</div><h1>'+name+'</h1>'+body+'</article>';
+}
+let last='',page='';
+function route(keep=false){
+ const [mode,key,id]=location.hash.slice(1).split('/'), f=data.find(g=>g.id===key);
+ const same=last===key&&!!key;
+ const y=scrollY;
+ if(page==='atlas'&&!keep)backY=y;
+ const section=(mode==='about'||mode==='methods')?mode:'atlas';
+ shell(section);
+ if(mode==='f'&&f){
+  detail(f,byId(f,id)||byId(f,f.pick),same);
+  page='detail';
+ }else if(section==='atlas'){home();page=section}else{article(section);page=section}
+ last=key||'';
+ window.scrollTo(0,keep?y:page==='atlas'?backY:0);
+}
+document.addEventListener('click',e=>{
+ const cat=e.target.closest('[data-cat]');if(cat){state.cat=cat.dataset.cat;table();return}
+ if(e.target.closest('[data-reset]')){
+  Object.assign(state,{q:'',cat:'all',degree:'',order:'',fast:'',sort:'default'});home();$('#find').focus({preventScroll:true});return;
+ }
+ if(e.target.closest('#resetIn')){$('#inside').value='';$('#inside').dispatchEvent(new Event('input'))}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input,textarea,select')){
+  const el=$('input[type=search]');if(el){e.preventDefault();el.focus();el.select()}
+ }
+ if(e.key==='Escape'&&page==='detail'&&!e.target.closest('input'))location.hash='atlas';
+});
+window.addEventListener('hashchange',()=>route());
+let pending;
+window.addEventListener('resize',()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(fitRows)});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+route();
+document.fonts.ready.then(fitRows);
