@@ -59,7 +59,17 @@ for(const f of families){
   assert(eq.includes('\\pi')&&!eq.includes('\\pi^'),r.id);
   test(eq,r.id);
   if(r.blocks)checkBlocks(r);
-  if(r.A)test(notation.formula(f,r,true),r.id+' preview');
+  const parts=notation.formulaParts(f,r,true);
+  const preview=notation.formula(f,r,true);
+  assert.equal(preview,eq.replace(/^\\sum_\{n=0\}\^(?:\{\\infty\}|\\infty)/,'\\sum_{n\\ge0}'),r.id);
+  assert.equal(parts.join(''),preview,r.id);
+  test(preview,r.id+' preview');
+  for(const part of parts)test(part,r.id+' fragment');
+  const rhs=parts.at(-1);
+  assert(rhs.startsWith('=') && rhs.includes('\\pi'),r.id);
+  assert.doesNotMatch(rhs,/\\frac.*\\frac/,r.id);
+  if(r.id==='DC014')assert.equal(rhs,'=\\frac{729 \\sqrt[6]{3}}{10\\pi}');
+  if(r.id==='TA035')assert(preview.includes('2730+98t')&&preview.includes('344t-235'),r.id);
   const defs=notation.defs(f,r);
   for(const t of defs)test(t,r.id);
   const full=notation.texText(f,r);

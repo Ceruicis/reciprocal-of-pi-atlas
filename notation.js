@@ -91,12 +91,57 @@ function basePower(r) {
   return '\\left(' + r.argument + '\\right)^n';
 }
 
-function formula(f,r,compact=false) {
-  if (!r.A) return r.eq || f.formula;
-  const weight = r.weight || (r.degree >= 4 ? 'P(n)' : '\\left(' + poly(r.P) + '\\right)');
-  const rhs = r.rhs || (r.order > 9 ? '\\frac{C}{\\pi}' : '\\frac{' + r.C + '}{\\pi}');
+// The denominator of C = u/v belongs beside pi, including for C = (u/v) sin(x).
+function constantOverPi(c) {
+  const match = /^\\frac\{(.+)\}\{(\d+)\}(\\sin.*)?$/.exec(c);
+  const top = match ? match[1] + (match[3] || '') : c;
+  const numerator = top
+    .replace(/\\frac\{(\d+)\}\{(\d+)\}\\pi/g, (_, a, b) => (a === '1' ? '' : a) + '\\pi/' + b)
+    .replace(/\^\{\\frac\{(\d+)\}\{(\d+)\}\}/g, '^{$1/$2}');
+  return '\\frac{' + numerator + '}{' + (match ? match[2] : '') + '\\pi}';
+}
+
+function namedConstant(r) {
+  return r.P && r.order > 9 && !r.C.startsWith('\\frac');
+}
+
+// Only break at a multiplication or before the final equality. Joining the
+// fragments also gives the exact undivided equation used in LaTeX exports.
+function formulaParts(f, r, compact = false) {
   const sum = compact ? '\\sum_{n\\ge0}' : '\\sum_{n=0}^{\\infty}';
-  return sum + quotient(r) + basePower(r) + (compact && r.P && r.degree > 2 ? 'P(n)' : weight) + '=' + rhs;
+  if (r.A) {
+    const weight = r.weight || (r.degree >= 4 ? 'P(n)' : '\\left(' + poly(r.P) + '\\right)');
+    const rhs = r.rhs || constantOverPi(namedConstant(r) ? 'C' : r.C);
+    return [sum + quotient(r), basePower(r), weight, '=' + rhs];
+  }
+
+  const eq = r.eq || f.formula;
+  const index = eq.lastIndexOf('=');
+  let lhs = eq.slice(0,index).trim();
+  if (compact) lhs = lhs.replace(/^\\sum_\{n=0\}\^(?:\{\\infty\}|\\infty)/, sum);
+  const factors = [];
+  // Splits are between complete binomial factors, never inside an argument.
+  const inner = lhs.indexOf('\\sum_{k=');
+  if (inner > 0) {
+    factors.push(lhs.slice(0,inner).trim());
+    lhs = lhs.slice(inner);
+  }
+  let cut = -1;
+  if (f.id === 'SC') cut = lhs.indexOf('\\left(');
+  else if (f.id === 'SVII') cut = lhs.indexOf('\\binom');
+  else if (f.id === 'NB') cut = lhs.indexOf('(14n-');
+  else if (f.id === 'BD') cut = lhs.indexOf('\\frac{(n-');
+  else if (f.id !== 'NC') cut = lhs.lastIndexOf('\\frac');
+  if (cut > 0) {
+    factors.push(lhs.slice(0,cut).trim());
+    lhs = lhs.slice(cut);
+  }
+  factors.push(lhs.trim(), eq.slice(index));
+  return factors;
+}
+
+function formula(f,r,compact=false) {
+  return formulaParts(f,r,compact).join('');
 }
 
 function defs(f,r) {
@@ -108,7 +153,8 @@ function defs(f,r) {
   const lines = parameters(r);
   if (r.argument && r.argument.length > 48) lines.push('q=' + r.argument);
   if (r.P && r.order > 9) {
-    lines.push('C=' + r.C, 'P(n)=\\sum_{j=0}^{' + r.degree + '}p_jn^j');
+    if (namedConstant(r)) lines.push('C=' + r.C);
+    lines.push('P(n)=\\sum_{j=0}^{' + r.degree + '}p_jn^j');
   } else if (r.P && r.degree >= 4) {
     lines.push('P(n)=' + poly(r.P));
   }
@@ -121,4 +167,4 @@ function texText(f,r) {
   return lines.map(a => '$$\n' + a + '\n$$').join('\n\n');
 }
 
-if (typeof module !== 'undefined') module.exports = {formula, defs, texText, frac, quotient, side};
+if (typeof module !== 'undefined') module.exports = {formula, formulaParts, defs, texText, frac, quotient, side};

@@ -93,13 +93,14 @@ select#sort{padding-left:39px}
 .name small{display:block;color:var(--soft);font:12px/1.7 var(--mono),"Microsoft YaHei";letter-spacing:.02em;margin-top:4px}
 .name b{font-size:16px;font-weight:600;line-height:1.45}
 .motif{width:42px;height:42px;flex:none;color:var(--blue)}
-.sample{color:#142844;text-align:center;min-width:0;padding:0;overflow:hidden}
+.sample{color:#142844;text-align:center;min-width:0;padding:3px 0;font-size:16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .sample .katex-display,.equation .katex-display{margin:0}
 .sample .katex-display>.katex,.equation .katex-display>.katex{display:inline-block}
 .rho{flex-direction:column;align-items:flex-start;gap:7px}
 .rho>span{font:16px/1.1 'KaTeX_Main',var(--serif);font-variant-numeric:tabular-nums}
 .rho .katex{font-size:1em}
-.fraction{display:inline-block;vertical-align:middle;white-space:nowrap}
+.rate-pair{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:18px}
+.rate-pair>span{white-space:nowrap}
 .bar,.bar i{border-radius:3px;height:3px}
 .bar{width:85%;max-width:93px;background:#e8eef9}
 .bar i{display:block;background:#4775cf}
@@ -197,7 +198,7 @@ details pre{white-space:pre-wrap;word-break:break-all;background:#f5f8fe;padding
  .name .motif{display:none}
  .name small{font-size:11px}
  .rho>span{font-size:14px}
- .split{gap:20px;grid-template-columns:1fr}
+ .split{gap:20px;grid-template-columns:minmax(0,1fr)}
  aside{position:static;padding:13px;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}
  aside .search{margin:0}
  #list{grid-column:1/-1;min-height:40px;max-height:112px;display:flex;flex-wrap:wrap;gap:5px}
@@ -249,8 +250,10 @@ details pre{white-space:pre-wrap;word-break:break-all;background:#f5f8fe;padding
  .familyHead{gap:12px;margin:20px 0 23px}.familyHead h1{font-size:23px}.familyHead .motif{display:none}
  .familyHead .btn{font-size:12px;padding:0 9px;gap:5px}
  .summary{gap:12px;justify-content:flex-start;padding:15px 0;display:grid;grid-template-columns:1fr 1.6fr 1fr}
+ .summary>div:nth-child(2){grid-column:span 2}
+ .rate-pair{font-size:16px}
  .summary small{font-size:11px;margin-bottom:4px}.summary>div>span,.summary>div:first-child>span{font-size:16px}
- .equation.primary{padding:19px 10px 24px;font-size:15px}.fbar{padding:10px 12px}
+ .equation.primary{padding:19px 4px 24px;font-size:15px}.fbar{padding:10px 12px}
  .fbar strong{font-size:13px}.fbar>div{gap:11px}
  .subhead{gap:10px}.subhead b,.subhead span{font-size:12px}
  aside{gap:8px;padding:9px}.prose h1{font-size:32px}.prose h2{font-size:21px}

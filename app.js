@@ -32,10 +32,14 @@ const title=f=>esc(en?f.en:f.zh);
 const fixed=(v,d=3)=>parseFloat(v.toPrecision(d)).toString();
 const speed=r=>(-Math.log10(r.rho));
 const rate=(r,d=5)=>r.rho<.0001?math(r.rho.toExponential(d-1).replace(/e([+-]?\d+)/,'\\times10^{$1}')):fixed(r.rho,d);
-function displayRate(r) {
+function detailRate(r) {
  const value=r.absRate||r.q?.replace(/^-/,'');
- if(!value)return rate(r,5);
- return '<span class="fraction">'+math('\\displaystyle '+frac(value))+'</span>';
+ if(!value)return rate(r,8);
+ // Compare the eight displayed digits as a fraction, without floating-point equality.
+ const [num,den]=value.split('/').map(BigInt);
+ const [digits,exp]=r.rho.toExponential(7).split('e');
+ const exact=BigInt(digits.replace('.',''))*den===num*10n**BigInt(7-Number(exp));
+ return '<span class="rate-pair">'+math('\\displaystyle '+frac(value))+'<span>'+(exact?'= ':'≈ ')+rate(r,8)+'</span></span>';
 }
 const norm=s=>s.toLowerCase().normalize('NFKC').replace(/[−–]/g,'-').replaceAll('，',',').replace(/[\s\\{}]/g,'');
 const familySearch=new Map(),recordSearch=new Map();
@@ -144,26 +148,62 @@ function motif(f){
  }
  return '<svg aria-hidden="true" class="motif" viewBox="-22 -22 44 44" fill="none" stroke="currentColor" stroke-width=".85">'+g+'</svg>';
 }
-function preview(f,r){
- return formula(f,r,true).replace('\\sum_{n=0}^{\\infty}','\\sum_{n\\ge0}').replace('\\sum_{n=0}^\\infty','\\sum_{n\\ge0}');
+function series(f,r,compact=false){
+ const parts=formulaParts(f,r,compact);
+ return '<div class="'+(compact?'sample':'equation primary')+'" data-parts="'+esc(JSON.stringify(parts))+'">'+math(parts.join(''),true)+'</div>';
 }
+// Keep whole factors together. Fit a single line first, then balance the
+// available breaks, retaining the weight and the value even on narrow screens.
 function fitRows(){
  if($('#list'))centerEntry();
- for(const el of $$('.fraction')){
-  el.style.fontSize='15px';
-  const available=el.parentElement.parentElement.clientWidth;
-  if(available)el.style.fontSize=Math.min(15,15*(available-1)/el.getBoundingClientRect().width)+'px';
+ const entries=$$('[data-parts]');
+ for(const el of entries)el.style.fontSize='';
+ const pending=[];
+ for(const el of entries){
+  const style=getComputedStyle(el);
+  const width=el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-5;
+  if(width<=0)continue;
+  const size=parseFloat(style.fontSize);
+  if(!el.measures)el.measures={full:el.querySelector('.katex').getBoundingClientRect().width/size};
+  pending.push({el,width,size,parts:JSON.parse(el.dataset.parts)});
  }
- for(const el of $$('.sample')){
-  if(!el.clientWidth)continue;
-  // Restore full equations after resizing from a narrow viewport.
-  if(el.dataset.short){el.innerHTML=math(el.dataset.full,true);delete el.dataset.short}
-  el.style.fontSize='16px';
-  const width=()=>el.querySelector('.katex').getBoundingClientRect().width;
-  if((el.clientWidth-5)/width()<.70 && el.dataset.fallback){
-   el.innerHTML=math(el.dataset.fallback,true);el.dataset.short='1';
+ for(const {el,width,size,parts} of pending){
+  if(el.measures.full*size*.78>width && !el.measures.factors){
+   el.innerHTML=parts.map(p=>math(p,true)).join('');
   }
-  el.style.fontSize=Math.min(16,16*(el.clientWidth-5)/width())+'px';
+ }
+ for(const item of pending){
+  const {el,width,size,parts}=item;
+  const m=el.measures;
+  if(m.full*size*.78<=width)continue;
+  m.factors??=Array.from(el.querySelectorAll('.katex-display>.katex'),k=>k.getBoundingClientRect().width/size);
+  let best=Infinity;
+  // There are at most four factors, so at most seven ways to wrap.
+  for(let mask=1;mask<1<<(parts.length-1);mask++){
+   const lines=[''],widths=[0];
+   for(let i=0;i<parts.length;i++){
+    if(i && mask&(1<<(i-1))){
+     const product=!parts[i].startsWith('=');
+     lines.push(product?'{}\\times ':'');
+     widths.push(product?1.6:0);
+    }
+    lines[lines.length-1]+=parts[i];
+    widths[widths.length-1]+=m.factors[i];
+   }
+   const longest=Math.max(...widths);
+   // If several layouts fit near full size, prefer fewer, better balanced lines.
+   const cost=Math.max(longest,width/(size*.86))*(1+.065*(lines.length-2))+.01*longest;
+   if(cost<best){best=cost;item.lines=lines}
+  }
+ }
+ for(const {el,parts,lines} of pending){
+  const tex=lines?'\\begin{gathered}\\displaystyle '+lines.join('\\\\[.45em]\\displaystyle ')+'\\end{gathered}':parts.join('');
+  if(el.layout!==tex && (lines||el.layout))el.innerHTML=math(tex,true);
+  el.layout=tex;
+ }
+ for(const item of pending)item.natural=item.el.querySelector('.katex').getBoundingClientRect().width;
+ for(const {el,size,width,natural} of pending){
+  el.style.fontSize=Math.max(9,size*Math.min(1,width/natural))+'px';
  }
 }
 function table(){
@@ -178,11 +218,9 @@ function table(){
  let rows='<div class="grid labels"><div>'+t('公式族','Family')+'</div><div>'+t('代表公式 / 参数','Series / parameters')+'</div><div>'+t('收敛因子','Rate')+' '+math('|\\rho|')+'</div><div>'+t('条目','Entries')+'</div><div></div></div>';
  for(const {f,items,pick:r} of out){
   const name=f.id+' <span>·</span> '+cats()[f.cat],digits=speed(r);
-  const sample=preview(f,r);
-  const alt=r.A?quotient(r)+'\\,'+basePower(r):f.items.length>1?f.formula:'';
   rows+='<a class="grid row" href="#f/'+f.id+'/'+r.id+'" aria-label="'+title(f)+' · '+r.id+'"><div class="name">'+motif(f)+'<div><b>'+title(f)+'</b><small>'+name+'</small></div></div>'+
-   '<div class="sample" data-full="'+esc(sample)+'" data-fallback="'+esc(alt)+'">'+math(sample,true)+'</div>'+
-   '<div class="rho" title="'+esc('|ρ| ≈ '+r.rho.toPrecision(8)+' · '+digits.toPrecision(6)+t(' 位 / 项',' digits per term'))+'"><span>'+displayRate(r)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.max(2,100*Math.log1p(digits)/Math.log(30)))+'%"></i></div></div><div class="num">'+items.length+'</div><div class="go">'+icon('arrow',19)+'</div></a>';
+   series(f,r,true)+
+   '<div class="rho" title="'+esc('|ρ| ≈ '+r.rho.toPrecision(8)+' · '+digits.toPrecision(6)+t(' 位 / 项',' digits per term'))+'"><span>'+rate(r,5)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.max(2,100*Math.log1p(digits)/Math.log(30)))+'%"></i></div></div><div class="num">'+items.length+'</div><div class="go">'+icon('arrow',19)+'</div></a>';
  }
  $('#rows').innerHTML=rows;fitRows();
 }
@@ -204,7 +242,7 @@ let selected='',inside='',backY=0;
 function choose(f,r){
  selected=r.id;
  const origin=r.source||f.source;
- const basic=[['ID',r.id],[t('收敛因子','Rate')+' '+math('|\\rho|'),rate(r,8)],[t('渐近位数 / 项','Digits / term'),fixed(speed(r),7)],[t('权重次数','Degree'),r.degree]];
+ const basic=[['ID',r.id],[t('收敛因子','Rate')+' '+math('|\\rho|'),detailRate(r)],[t('渐近位数 / 项','Digits / term'),fixed(speed(r),7)],[t('权重次数','Degree'),r.degree]];
  if(r.order)basic.push([t('超几何阶数','Order'),r.order]);
  const info=basic.map(([a,b])=>'<div><small>'+a+'</small><span>'+b+'</span></div>').join('');
  const sources=[origin,...(f.id==='SC'&&r.id!=='SC11'?['ten_corner_series_zh']:[]),...(origin==='cycles_3_6_zh'?['cycles_3_6_proof_zh']:[]),...(f.id==='DCU'?['circle_hour_families_zh']:[])];
@@ -213,7 +251,7 @@ function choose(f,r){
  let panels=defs(f,r).map(s=>block(s)).join('');
  if(r.P&&r.order>9)panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+r.P.split(',').map((v,i)=>'<div>'+math('p_{'+i+'}')+'<code>'+esc(v)+'</code></div>').join('')+'</div></details>';
  const aliases=r.aliases?.length?'<p class="aliases">'+t('原表编号','Source IDs')+'　'+r.aliases.map(esc).join(' · ')+'</p>':'';
- const mainEq=block(formula(f,r),'primary');
+ const mainEq=series(f,r);
  const exact=texText(f,r);
  const shared=f.items.length>1&&formula(f,r)!==f.formula?'<details><summary>'+t('本族记号与通式','Family notation')+'</summary>'+block(f.formula)+f.defs.map(s=>block(s)).join('')+'</details>':'';
  const rules=f.rules?'<details id="rules"><summary>'+t('三个连续参数通式','Three parameter identities')+'</summary>'+f.rules.map(v=>'<h4>'+v.id+'</h4>'+block(v.defs[0])+block(v.eq)).join('')+'</details>':'';
@@ -246,7 +284,7 @@ function detail(f,r,same){
  if(!same)inside='';
  $('#main').innerHTML='<article class="wrap detail"><a class="back" href="#atlas">'+icon('arrow',17)+t('返回图谱','Back to atlas')+'</a><div class="familyHead">'+motif(f)+'<div><span class="eyebrow">'+f.id+'　/　'+cats()[f.cat]+'</span><h1>'+title(f)+'</h1></div><button id="familyDL" class="btn">'+icon('download',17)+t('导出本族','Export family')+'</button></div>'+
  '<div class="split"><aside><div class="subhead"><b>'+t('族内公式','Entries')+'</b><span id="subcount"></span></div>'+search('inside',t('编号、参数或系数','ID or parameter'),inside)+'<div class="subhead tiny"><span>'+t('编号','ID')+'</span><span>'+math('|\\rho|')+'</span></div><div id="list"></div></aside><div id="focus"></div></div></article>';
- choose(f,r);sidebar(f);
+ choose(f,r);sidebar(f);fitRows();
  $('#inside').oninput=e=>{inside=e.target.value;sidebar(f)};
  $('#familyDL').onclick=()=>exportData([f],'pi-atlas-'+f.id);
 }
@@ -264,7 +302,7 @@ function article(mode){
   h('收录范围','Scope')+
   para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
   para('孙智伟的三项式编号沿用原清单。图谱也收录超 Catalan 数、Franel 数、Apéry 数与其他组合数内和。条目数按所列参数计算，代数变换可能联系不同条目。目录中的收录顺序与文献优先权无关。','The trinomial series use Zhi-Wei Sun’s numbering. Other entries involve super Catalan, Franel and Apéry numbers and nested binomial sums. Algebraic transformations may relate different records. Inclusion makes no claim of priority.')+
-  h('怎样读表','Reading the index')+para('目录列出有理收敛因子的精确值，族内列表用小数方便比较。默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','The index gives rational rates exactly. The family list uses decimals for comparison. Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
+  h('怎样读表','Reading the index')+para('目录和族内列表用小数显示收敛因子。收敛因子为有理数时，详情页同时给出精确值和小数。默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','The index and family lists show decimal rates. For rational rates the entry also gives the exact value. Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
   block('|\\rho|=\\limsup_{n\\to\\infty}|u_n|^{1/n},\\qquad d=-\\log_{10}|\\rho|')+
   para('同一公式可以有多个来源编号。输入 SC05、VII7、1103、−1/640000 或 109F108 即可查找。按 / 定位搜索框。导出数据保存当前筛选结果，族内的导出按钮保存整个族。','Try SC05, VII7, 1103, −1/640000 or 109F108. Press / to focus search. Export saves the current selection. On a detail page it saves the whole family.')+
   h('数据与笔记','Data and notes')+
@@ -274,7 +312,7 @@ function article(mode){
   '<div class="sources">'+ext(repo+'/tree/main/notes',t('中文笔记与脚本','Notes and scripts'))+ext(repo,t('GitHub 仓库','GitHub repository'))+'</div>';
  }else{
   body=para('以 <a href="#f/SC/SC05">SC05</a> 为例。为什么权重是 31 + 182n？先把组合数写成两个角的平均，再看哪两个积分能给出这个一次式。','Take <a href="#f/SC/SC05">SC05</a>. Where does the weight 31 + 182n come from? Write the binomial sum as an average over two angles, then look for two integrals whose linear combination gives the weight.')+
-  block(preview(data[0],sc))+data[0].defs.map(s=>block(s)).join('')+
+  block(formula(data[0],sc,true))+data[0].defs.map(s=>block(s)).join('')+
   h('把内和写成矩','The inner sum as a moment')+
   para('取独立均匀的两角，令 x 和 y 分别等于各自余弦加一后的一半。用尖括号表示平均。两次应用贝塔积分得到','Choose two independent uniform angles. Let x and y be half of one plus the corresponding cosine. With brackets denoting expectation, two beta integrals give')+
   block('p=xy,\\quad h=(1-x)(1-y),\\quad w=\\frac{p}{9}-\\frac{25h}{144},\\qquad\\langle w^n\\rangle=\\frac{A_n(16,-25)}{(16\\cdot144)^n}.')+
@@ -326,4 +364,10 @@ let pending;
 window.addEventListener('resize',()=>{cancelAnimationFrame(pending);pending=requestAnimationFrame(fitRows)});
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 route();
-document.fonts.ready.then(fitRows);
+document.fonts.ready.then(()=>{
+ for(const el of $$('[data-parts]')){
+  if(el.layout)el.innerHTML=math(JSON.parse(el.dataset.parts).join(''),true);
+  delete el.layout;delete el.measures;
+ }
+ fitRows();
+});
