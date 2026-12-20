@@ -4,7 +4,7 @@
 
 统一写成
 $$
-\sum_{n\ge0}\frac{(A)_n}{(1)_n^3(B)_n}q^nP(n)
+\sum_{n\ge0}\frac{\prod_{a\in A}(a)_n}{(1)_n^3\prod_{b\in B}(b)_n}q^nP(n)
 =\frac{C}{\pi},\qquad P(n)=\sum_j p_j n^j.
 $$
 参数按重数取积，下文 $[a]^m$ 表示重复 $m$ 次。
@@ -18,7 +18,7 @@ A=(E_{32}\sqcup E_{47}\sqcup E_{15}\sqcup E_{17})\setminus[1/2]^2,
 B=(D_{32}\sqcup D_{32}\sqcup D_{47})\setminus[3/2]^2,
 $$
 $$
-q=-\frac{15^{15}17^{17}}{2^{224}}\approx-1.344\cdot10^{-29}.
+q=-\frac{3^{15}\cdot5^{15}\cdot17^{17}}{2^{224}}\approx-1.344\cdot10^{-29}.
 $$
 这里 $P$ 为 107 次。为避免抄录大整数，给出同时确定 $P$ 与 $C$ 的有限公式。按[证明中的式 (4)](circle_hour_proof_zh.md)取
 $$
@@ -33,7 +33,7 @@ T_r(n,\ell_r)=\frac{(3/2)_m(3/2-m)_v(1/2+g-v)_u}{m!\,v!\,u!}.
 $$
 负下标时取零。将编号 $1,79,80$ 的系数分别拆出 $1,1,-1$ 改用 $\ell=-1$，余量仍用原代表。于是
 $$
-\frac{P(n)}{C}=\frac{(1)_n^3(B)_n}{q^n(A)_n}
+\frac{P(n)}{C}=\frac{(1)_n^3\prod_{b\in B}(b)_n}{q^n\prod_{a\in A}(a)_n}
 \sum_r c_r T_r(n,\ell_r)
 $$
 （求和含拆出的项）。右侧通分后分母消尽，取互素整数系数且常数项为正。完整系数见图谱 HO124。三个移项只把 $m=31$ 开始的子列前补一个零。收敛比来自 $L=32,J=47$ 时的

@@ -4,8 +4,8 @@
 
 $$
 \boxed{\displaystyle
-\sum_{n\ge0}\frac{(\tfrac14)_n(\tfrac12)_n(\tfrac34)_n}{(n!)^3}
-\frac{26390n+1103}{99^{4n}}
+\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}
+\frac{26390n+1103}{(3^{8}\cdot 11^{4})^n}
 =\frac{9801\sqrt2}{4\pi}.}
 $$
 
@@ -99,12 +99,12 @@ $$
 \begin{aligned}
 \Phi(z)&=\operatorname{CT}(1-zS)^{-1/2}
 =\sum_{n\ge0}\frac{(1/2)_{2n}}{(2n)!}\binom{2n}{n}^2 z^{2n}\\
-&=\sum_{n\ge0}\frac{(\tfrac14)_n(\tfrac12)_n(\tfrac34)_n}{(n!)^3}
+&=\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}
 (16z^2)^n .
 \end{aligned}
 $$
 
-对 $\Phi$ 求导可得 $\operatorname{CT}[(j_0+j_1S)(1-zS)^{-3/2}]=j_0(1+2z\partial_z)\Phi+2j_1\Phi'$。取 $z=1/D$，此时 $16z^2=1/99^4$，而第 $n$ 项的权重为 $j_0(4n+1)+4Dj_1n$。最后用
+对 $\Phi$ 求导可得 $\operatorname{CT}[(j_0+j_1S)(1-zS)^{-3/2}]=j_0(1+2z\partial_z)\Phi+2j_1\Phi'$。取 $z=1/D$，此时 $16z^2=\frac{1}{3^{8}\cdot 11^{4}}$，而第 $n$ 项的权重为 $j_0(4n+1)+4Dj_1n$。最后用
 
 $$
 \frac{j_0(4n+1)+4Dj_1n}{3168}=1103+26390n,\qquad
@@ -113,25 +113,21 @@ $$
 
 将式（2）除以 $3168$，即得所求。
 
-在同一条曲线 $G=0$ 上，选取不同的四项 Laurent 多项式 $S=U+V+\epsilon/U+\epsilon/V$，使 $S=D+hF^2$，即可用上述二角配对复现下列六式。这里 $\epsilon=\pm1$，$q=16\epsilon/D^2$，各式共用
-
-$$
-K_n=\frac{(\tfrac14)_n(\tfrac12)_n(\tfrac34)_n}{(n!)^3}.
-$$
+在同一条曲线 $G=0$ 上，选取不同的四项 Laurent 多项式 $S=U+V+\epsilon/U+\epsilon/V$，使 $S=D+hF^2$，即可用上述二角配对复现下列六式。这里 $\epsilon=\pm1$，$q=16\epsilon/D^2$。
 
 $$
 \begin{aligned}
-\sum_{n\ge0}K_n\frac{26390n+1103}{99^{4n}}
+\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}\frac{26390n+1103}{(3^{8}\cdot 11^{4})^n}
   &=\frac{9801\sqrt2}{4\pi},\\
-\sum_{n\ge0}K_n\frac{40n+3}{7^{4n}}
+\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}\frac{40n+3}{7^{4n}}
   &=\frac{49\sqrt3}{9\pi},\\
-\sum_{n\ge0}K_n\left(-\frac1{18^2}\right)^n(260n+23)
+\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}\left(-\frac1{18^2}\right)^n(260n+23)
   &=\frac{72}{\pi},\\
-\sum_{n\ge0}K_n\frac{10n+1}{81^n}
+\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}\frac{10n+1}{81^n}
   &=\frac{9\sqrt2}{4\pi},\\
-\sum_{n\ge0}K_n\left(-\frac{256}{3969}\right)^n(65n+8)
+\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}\left(-\frac{256}{3^4\cdot 7^2}\right)^n(65n+8)
   &=\frac{9\sqrt7}{\pi},\\
-\sum_{n\ge0}K_n\frac{8n+1}{9^n}
+\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}\frac{8n+1}{9^n}
   &=\frac{2\sqrt3}{\pi}.
 \end{aligned}
 $$

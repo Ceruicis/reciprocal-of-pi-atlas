@@ -56,5 +56,5 @@ def check(r):
     return err
 
 if __name__ == "__main__":
-    errors = [check(r) for f in families for r in f["items"] if "A" in r]
+    errors = [check(r) for f in families for r in f["items"] if "P" in r]
     print(len(errors), "numerical checks. Largest relative residual", mp.nstr(max(errors), 6))

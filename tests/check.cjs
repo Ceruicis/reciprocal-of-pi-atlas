@@ -4,8 +4,46 @@ const katex=require(path.join(root,'vendor','katex.min.js'));
 const families=JSON.parse(fs.readFileSync(path.join(root,'atlas.js'),'utf8').trim().slice('window.ATLAS='.length,-1));
 const notation=require(path.join(root,'notation.js'));
 const ids=new Set(), sources=new Set(), exact=new Set();
-let forms=0;
+let forms=0, rational=0;
+function checkFactors(digits) {
+  const parts=notation.frac(digits).split('\\cdot ');
+  if (digits.length<4) return assert.deepEqual(parts,[digits]);
+  let product=1n;
+  for (const p of parts) {
+    const match=/^(\d+)(?:\^\{(\d+)\})?$/.exec(p);
+    assert(match,p);
+    const v=BigInt(match[1]);
+    assert(v>1n);
+    for (let i=2n;i*i<=v;i++) assert.notEqual(v%i,0n,p);
+    product*=v**BigInt(match[2]||1);
+  }
+  assert.equal(product,BigInt(digits));
+}
+assert.equal(notation.frac('-999/1000'),'-\\frac{999}{2^{3}\\cdot 5^{3}}');
+assert.equal(notation.frac('-1/640000'),'-\\frac{1}{2^{10}\\cdot 5^{4}}');
+
+function checkBlocks(r) {
+  const [l,j] = r.blocks;
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const reduce=(a,b)=>a/gcd(a,b)+'/'+b/gcd(a,b);
+  for(const key of ['A','B']) {
+    const upper=key==='A';
+    const values=[];
+    for(const m of upper?[l,j,j-l,2*l-j]:[l,l,j]){
+      for(let k=1;k<=(upper?m:m-1);k++){
+        values.push(upper?reduce(2*k-1,2*m):reduce(k+m,m));
+      }
+    }
+    for(let t=0;t<2;t++){
+      const i=values.indexOf(upper?'1/2':'3/2');
+      assert(i>=0,r.id);
+      values.splice(i,1);
+    }
+    assert.deepEqual(values.sort(),r[key].split(',').sort(),r.id);
+  }
+}
 function test(tex,id) {
+  assert.doesNotMatch(tex, /\bK_(?:s|\{1\/\d\})\(n\)|B_(?:[nmkj]|\{[nmkj])/u, id);
   try {katex.renderToString(tex,{displayMode:true,throwOnError:true,strict:false,trust:false});forms++}
   catch(err){console.error(id,err.message.slice(0,220));process.exitCode=1}
 }
@@ -20,21 +58,43 @@ for(const f of families){
   const eq=notation.formula(f,r);
   assert(eq.includes('\\pi')&&!eq.includes('\\pi^'),r.id);
   test(eq,r.id);
+  if(r.blocks)checkBlocks(r);
+  if(r.A)test(notation.formula(f,r,true),r.id+' preview');
   const defs=notation.defs(f,r);
   for(const t of defs)test(t,r.id);
   const full=notation.texText(f,r);
   assert(!full.includes('undefined')&&!exact.has(full),r.id);
   exact.add(full);
-  if(r.A){
+  if(f.cat==='hyp') {
+   assert(r.A && (r.q || r.argument),r.id);
+   assert(eq.includes(notation.quotient(r)));
+   assert.doesNotMatch(eq, /[^\\]!/, r.id);
+   for (const key of ['A','B']) {
+    const count=r[key]?r[key].split(',').length:0;
+    const expected='\\prod_{'+key.toLowerCase()+'\\in '+key+'}';
+    assert.equal(eq.includes(expected),count>6,r.id);
+    if(count>6)assert(defs.some(t=>t.startsWith(key+'=')),r.id);
+   }
    assert.equal(r.A.split(',').length,r.order);
-   assert.equal(r.B.split(',').length+3,r.order);
+   assert.equal((r.B?r.B.split(',').length:0)+3,r.order);
+  }
+  if(r.P){
    assert.equal(r.P.split(',').length,r.degree+1);
    assert(r.P.split(',').every(c=>/^-?\d+$/.test(c)));
-   const [u,v]=r.q.split('/').map(Number);
+  }
+  const rationalRate=r.q||r.absRate;
+  if (rationalRate) {
+   rational++;
+   const parts=rationalRate.replace(/^-/,'').split('/');
+   parts.forEach(checkFactors);
+   if(r.q)assert(eq.includes(notation.frac(r.q)),r.id);
+   else assert(full.includes(notation.frac(r.absRate)),r.id);
+   const [u,v]=parts.map(Number);
    assert(Math.abs(Math.abs(u/v)/r.rho-1)<1e-12,r.id);
   }
   sources.add(r.source||f.source);
  }
 }
 for (const src of sources)assert(fs.existsSync(path.join(root,'notes',src+'.md')),src);
+console.log(rational+' rational rates checked');
 console.log(families.length+' families, '+ids.size+' records, '+forms+' math expressions, '+sources.size+' source notes');

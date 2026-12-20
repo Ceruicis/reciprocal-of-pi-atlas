@@ -14,6 +14,19 @@ A bilingual, searchable index of series for $1/\pi$. Each family has a single en
 | Rational cover · 有理覆盖 | [DC001](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCR/DC001) | [收敛比为 −1/640000 的公式](notes/powered_two_angle_fast_pi_zh.md) |
 | Two circles · 双圆 | [HO124](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCU/HO124) | [高阶核](notes/high_order_kernels_zh.md) · [连续参数](notes/circle_hour_families_zh.md) |
 
+## 公式记号
+
+超几何级数统一写成 Pochhammer 商。上下参数分别处理，每个列表至多六项时直接列出，有相同参数时合并成幂。更长的列表用乘积号，重复项按重数计算。下参数中固定的三个 $1$ 单列为 $(1)_n^3$。例如 Ramanujan 的公式写作
+
+$$
+\sum_{n=0}^{\infty}
+\frac{(1/4,1/2,3/4)_n}{(1)_n^3}
+\left(\frac{1}{3^8\cdot11^4}\right)^n(26390n+1103)
+=\frac{9801\sqrt2}{4\pi}.
+$$
+
+有理收敛比先约分，分子和分母分别在达到四位数时分解为质因数幂的乘积。中心二项式系数写成 $\binom{2n}{n}$，内和中按对应下标展开。
+
 ## 收录口径
 
 - 双圆原表有 836 条，另有 124 条高阶特例。含 U 类证明的 736 条与这 124 条共用双圆参数族入口。原表中的多条证明编号保留为搜索别名。
@@ -28,7 +41,8 @@ For a summand $u_n$ the index reports $|\rho|=\limsup |u_n|^{1/n}$ and $-\log_{1
 Open [index.html](index.html) directly in a browser. All assets are local. An HTTP server, package installation and a build step are optional. For a local HTTP preview, run `python -m http.server 8000` from this directory.
 
 - [atlas.js](atlas.js) contains an array of families. Each family has an ID, bilingual names, a representative ID in `pick`, an array of `items`, and common notation. The interface computes counts from these records.
-- The exact equation is stored in `eq` with any additional `defs`, or as `A`, `B`, `q`, `P`, `C`. In the latter representation the summand is $q^n(A)_n P(n)/((1)_n^3(B)_n)$ and the value is $C/\pi$. The comma-separated integer coefficients of `P` run from constant to leading term. Exact integers and fractions are stored as strings. The numeric field `rho` is a positive approximation for ranking.
+- For hypergeometric records, `A` and `B` list the upper and extra lower parameters. Each side uses direct notation through six entries and a product above six. The denominator always includes $(1)_n^3$. Lists retain multiplicities. `q` stores a signed reduced fraction. Algebraic bases use `argument` with optional `exponent`. Polynomial coefficients in `P` run from constant to leading term, with value $C/\pi$. Explicit weights and right-hand sides use `weight` and `rhs`.
+- Other entries use `eq` and optional `defs`. When available, `absRate` stores their exact rational convergence factor. The numeric `rho` is its positive approximation for ranking. Exact integers and fractions stay in strings. JSON exports include a `latex` field with the typeset notation.
 - [notation.js](notation.js) generates the displayed equations and copyable LaTeX. [KaTeX 0.16.22](vendor/KaTeX-LICENSE.txt) and its WOFF2 fonts are bundled locally.
 
 ## Checks
@@ -42,4 +56,4 @@ python notes/ten_corner_series.py --sum
 python notes/sun_vii7_square.py
 ```
 
-The structural test checks unique IDs, representative entries, notation, parameter counts, source links and formula rendering. The numerical test independently sums all 960 DC and HO entries. The final scripts check the ten corner identities and the VII7 construction.
+The structural test checks unique IDs, representative entries, notation, parameter counts, prime decompositions, source links and formula rendering. The numerical test independently sums all 960 DC and HO entries. The final scripts check the ten corner identities and the VII7 construction.

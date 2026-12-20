@@ -4,13 +4,13 @@
 
 ## 读表
 
-令 $A_n=\sum_{k=0}^n\binom nk^2\binom{n+k}k$，$F_n=\sum_{k=0}^n\binom nk^3$，$K_s(n)=(s,1/2,1-s)_n/(n!)^3$。各阶只需代入下列四个通式，平方根取主值。
+令 $A_n=\sum_{k=0}^n\binom nk^2\binom{n+k}k$，$F_n=\sum_{k=0}^n\binom nk^3$。各阶只需代入下列四个通式，平方根取主值。
 
 $$
 \begin{aligned}
-\text{三阶}\quad &\sum_{n\ge0}K_{1/6}(n)(3/D)^{3n}(a+bn)
+\text{三阶}\quad &\sum_{n\ge0}\frac{(1/6,1/2,5/6)_n}{(1)_n^3}(3/D)^{3n}(a+bn)
 =\frac{mD}{\pi\sqrt3\sqrt{1-3/D}},\\
-\text{四阶}\quad &\sum_{n\ge0}K_{1/4}(n)(4/D)^{2n}(a+bn)
+\text{四阶}\quad &\sum_{n\ge0}\frac{(1/4,1/2,3/4)_n}{(1)_n^3}(4/D)^{2n}(a+bn)
 =\frac{mD}{\pi\sqrt{1-4/D}},\\
 \text{五阶}\quad &\sum_{n\ge0}\binom{2n}n A_n\frac{a+bn}{(4D)^n}
 =\frac{mD}{\pi\sqrt{2+\phi}\sqrt{1-\phi^5/D}},\\
@@ -32,19 +32,19 @@ $$
 
 ## 本轮范围与旧稿补充
 
-本轮收录 **19 组、51 个代表**，三、四、五、六阶分别为 25、15、5、6 个。下列 9 个旧稿结果不在本轮 51 个代表中。合计 60 个，按核与收敛比整理，复共轭不重复计。旧稿中与本轮重合的 $99^{-4},7^{-4},3^{-4}$ 及六阶 $D=-280900$ 等均不在此处重列。
+本轮收录 **19 组、51 个代表**，三、四、五、六阶分别为 25、15、5、6 个。下列 9 个旧稿结果不在本轮 51 个代表中。合计 60 个，按核与收敛比整理，复共轭不重复计。旧稿中与本轮重合的 $\frac{1}{3^{8}\cdot 11^{4}},7^{-4},3^{-4}$ 及六阶 $D=-280900$ 等均不在此处重列。
 
 [三阶旧稿](cyclic_two_angle_chudnovsky_zh.md)、[四阶旧稿](quarter_turn_two_angle_pi_zh.md)及有理表的其余循环公式共用
-$\sum_{n\ge0}K_s(n)q^n(A+Bn)=C/\pi$。每个核只列一个参数集合，元组依次给出 $(q,A,B,C)$。
+$\sum_{n\ge0}\frac{(s,1/2,1-s)_n}{(1)_n^3}q^n(A+Bn)=C/\pi$。每个核只列一个参数集合，元组依次给出 $(q,A,B,C)$。
 
 $$
 \begin{aligned}
 s=\tfrac16:\quad &
-\left\{(-53360^{-3},13591409,545140134,426880\sqrt{10005}),\right.\\
-&\quad(-440^{-3},10177,261702,1760\sqrt{330}),\\
-&\quad\left.(-80^{-3},263,5418,640\sqrt{15}/3),\ (-8^{-3},25,342,32\sqrt6)\right\},\\
+\left\{(-\frac{1}{2^{12}\cdot 5^{3}\cdot 23^{3}\cdot 29^{3}},13591409,545140134,426880\sqrt{10005}),\right.\\
+&\quad(-\frac{1}{2^{9}\cdot 5^{3}\cdot 11^{3}},10177,261702,1760\sqrt{330}),\\
+&\quad\left.(-\frac{1}{2^{12}\cdot 5^{3}},263,5418,640\sqrt{15}/3),\ (-8^{-3},25,342,32\sqrt6)\right\},\\
 s=\tfrac14:\quad &
-\left\{(-18^{-2},23,260,72),\ (-256/3969,8,65,9\sqrt7),\ (1/9,1,8,2\sqrt3)\right\}.
+\left\{(-18^{-2},23,260,72),\ (-\frac{256}{3^4\cdot 7^2},8,65,9\sqrt7),\ (1/9,1,8,2\sqrt3)\right\}.
 \end{aligned}
 $$
 
@@ -53,7 +53,7 @@ $$
 \begin{aligned}
 \sum_{n\ge0}\binom{2n}n A_n\frac{8+\sqrt5+(50+10\sqrt5)n}{(522+210\sqrt5)^n}
 &=\frac{(1+17\sqrt5)\sqrt3}{2\pi},\\
-\sum_{n\ge0}\binom{2n}n F_n\frac{11+102n}{10400^n}
+\sum_{n\ge0}\binom{2n}n F_n\frac{11+102n}{(2^{5}\cdot 5^{2}\cdot 13)^n}
 &=\frac{50\sqrt{39}}{9\pi}.
 \end{aligned}
 $$

@@ -145,16 +145,15 @@ $$
 
 将 $b_n$ 的相邻项比拆成一次因子，约去重合者。剩下的分母中三个 $1$ 保留，其余参数 $b\in(0,1)$ 记为表中的 $\beta'=1+b$。于是对 $n\ge1$，
 $$
-b_n=q^n K_n
+b_n=q^n \frac{\prod_{a\in A}(a)_n}{(1)_n^3\prod_{b\in B}(b)_n}
 \prod_{\beta'\in B}\frac{n+\beta'-1}{\beta'-1}
-\prod_{h=0,\ D_0<0}\frac{-D_0}{E-D_0},
-\qquad K_n=\frac{(A)_n}{(1)_n^3(B)_n}.
+\prod_{h=0,\ D_0<0}\frac{-D_0}{E-D_0}.
 $$
-末尾的常数来自 $(-D_0n)_{En}$ 改写为两个阶乘之比。把（5）乘上这两个乘积，按 split 合并并清除公分母，比较全部多项式系数，恰得记录中的 $\lambda P(n)$，其中 $\lambda$ 为 scale，$P$ 的系数按升幂存于 weights。故 $T=\lambda\sum q^nK_n P(n)$。
+末尾的常数来自 $(-D_0n)_{En}$ 改写为两个阶乘之比。把（5）乘上这两个乘积，按 split 合并并清除公分母，比较全部多项式系数，恰得记录中的 $\lambda P(n)$，其中 $\lambda$ 为 scale，$P$ 的系数按升幂存于 weights。故 $T=\lambda\sum q^n\frac{\prod_{a\in A}(a)_n}{(1)_n^3\prod_{b\in B}(b)_n} P(n)$。
 
-U 类由（3）给出 $C=\sin(\pi\gamma)/\lambda$。N 类设部分和取到第 $N$ 项，记为 $s_N$。因 $K_{n+1}<K_n$，若 $r=|q|((N+2)/(N+1))^{\deg P}<1$，余项绝对值至多
+U 类由（3）给出 $C=\sin(\pi\gamma)/\lambda$。N 类设部分和取到第 $N$ 项，记为 $s_N$。因上参数均小于 $1$、下参数均大于或等于 $1$，Pochhammer 商随 $n$ 递减，若 $r=|q|((N+2)/(N+1))^{\deg P}<1$，余项绝对值至多
 $$
-e_N=\frac{|q|^{N+1}K_{N+1}}{1-r}
+e_N=\frac{|q|^{N+1}}{1-r}\frac{\prod_{a\in A}(a)_{N+1}}{(1)_{N+1}^3\prod_{b\in B}(b)_{N+1}}
 \sum_i |p_i|(N+1)^i .
 $$
 将 $|s_N|\pm e_N$ 代回（2），使用 $3.14159265358979323846<\pi<3.14159265358979323847$ 并取 $2M$ 次幂即可用有理运算隔离唯一整数 $j$。上述圆周率界也可由 $16\arctan(1/5)-4\arctan(1/239)$ 各取 16 项并用交错余项得出。记录中的 terms 是所用项数，integer 是 $j$，power 是 $C^{2M}$。另有五个零值分支，其整数上界严格小于 1，不列入结果。

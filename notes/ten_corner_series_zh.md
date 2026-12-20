@@ -2,12 +2,11 @@
 
 令
 $$
-B_n=\binom{2n}{n},\qquad
 A_n(u,v)=\sum_{k=0}^n
-\frac{B_k^2B_{n-k}^2}{\binom nk}\,u^kv^{n-k}.
+\frac{\binom{2k}{k}^2\binom{2n-2k}{n-k}^2}{\binom nk}\,u^kv^{n-k}.
 $$
 
-内和的系数是 $B_kB_{n-k}$ 乘以超 Catalan 数 $B_kB_{n-k}/\binom nk$。下表每一行表示
+内和的系数是 $\binom{2k}{k}\binom{2n-2k}{n-k}$ 乘以超 Catalan 数 $\binom{2k}{k}\binom{2n-2k}{n-k}/\binom nk$。下表每一行表示
 
 $$
 \boxed{\displaystyle
@@ -40,7 +39,7 @@ $$
 
 $$
 \boxed{\displaystyle
-\sum_{n\ge0}\frac{1932n+295}{88^{2n}}\binom{2n}n
+\sum_{n\ge0}\frac{1932n+295}{(2^{6}\cdot 11^{2})^n}\binom{2n}n
 \sum_{k=0}^{n}
 \frac{9^k(-5)^{n-k}\binom{2k}{k}^2\binom{2n-2k}{n-k}^2}{\binom nk}
 =\frac{363\sqrt7}{\pi}.}
@@ -50,7 +49,7 @@ $$
 
 $$
 \boxed{\displaystyle
-\sum_{n\ge0}\frac{182n+31}{96^{2n}}\binom{2n}n
+\sum_{n\ge0}\frac{182n+31}{(2^{10}\cdot 3^{2})^n}\binom{2n}n
 \sum_{k=0}^{n}
 \frac{16^k(-25)^{n-k}\binom{2k}{k}^2\binom{2n-2k}{n-k}^2}{\binom nk}
 =\frac{189}{2\pi}.}

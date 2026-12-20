@@ -32,6 +32,11 @@ const title=f=>esc(en?f.en:f.zh);
 const fixed=(v,d=3)=>parseFloat(v.toPrecision(d)).toString();
 const speed=r=>(-Math.log10(r.rho));
 const rate=(r,d=5)=>r.rho<.0001?math(r.rho.toExponential(d-1).replace(/e([+-]?\d+)/,'\\times10^{$1}')):fixed(r.rho,d);
+function displayRate(r) {
+ const value=r.absRate||r.q?.replace(/^-/,'');
+ if(!value)return rate(r,5);
+ return '<span class="fraction">'+math('\\displaystyle '+frac(value))+'</span>';
+}
 const norm=s=>s.toLowerCase().normalize('NFKC').replace(/[−–]/g,'-').replaceAll('，',',').replace(/[\s\\{}]/g,'');
 const familySearch=new Map(),recordSearch=new Map();
 for(const f of data){
@@ -39,7 +44,7 @@ for(const f of data){
  for(const r of f.items){
   const label=r.order?String(r.order)+'F'+(r.order-1)+' '+r.order+'阶':'';
   const tag=r.degree+'次 degree'+r.degree;
-  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.eq,r.q,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10)].join(' | ')));
+  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10)].join(' | ')));
  }
 }
 const filterTokens=q=>q.trim().split(/\s+/).map(norm).filter(Boolean);
@@ -140,25 +145,25 @@ function motif(f){
  return '<svg aria-hidden="true" class="motif" viewBox="-22 -22 44 44" fill="none" stroke="currentColor" stroke-width=".85">'+g+'</svg>';
 }
 function preview(f,r){
- const pretty={
- SC05:'\\sum_{n\\ge0}\\frac{B_n A_n(16,-25)}{96^{2n}}(31+182n)=\\frac{189}{2\\pi}',
- TA165:'\\sum_{n\\ge0}\\frac{(4n)!}{(n!)^4}\\frac{1103+26390n}{396^{4n}}=\\frac{9801}{2\\sqrt2\\,\\pi}',
- TA166:'\\sum_{n\\ge0}\\frac{(6n)!}{(3n)!(n!)^3}\\frac{13591409+545140134n}{(-640320)^{3n}}=\\frac{426880\\sqrt{10005}}{\\pi}',
- VII7:'\\sum_{n\\ge0}\\binom{2n}n T_n(73,576)^2\\frac{435257+2800512n}{434^{2n}}=\\frac{10406669}{2\\sqrt6\\,\\pi}',
- DC001:'\\sum_{n\\ge0}\\frac{(1/6,1/4,1/2,3/4,5/6)_n}{(1)_n^3(4/3,5/3)_n}\\frac{P(n)}{(-640000)^n}=\\frac{102400}{\\pi}'
- };
- let s=pretty[r.id]||formula(f,r);
- if(s.includes('aligned')||s.length>202||r.order>9)return r.order?'{}_{'+r.order+'}F_{'+(r.order-1)+'}\\quad\\cdot\\quad \\deg P='+r.degree+'\\qquad '+(r.q&&r.q.length<28?'q='+frac(r.q):'|\\rho|\\approx '+r.rho.toExponential(5).replace(/e([+-]?\d+)/,'\\times10^{$1}')):f.formula;
- return s.replace('\\sum_{n=0}^{\\infty}','\\sum_{n\\ge0}').replace('\\sum_{n=0}^\\infty','\\sum_{n\\ge0}');
+ return formula(f,r,true).replace('\\sum_{n=0}^{\\infty}','\\sum_{n\\ge0}').replace('\\sum_{n=0}^\\infty','\\sum_{n\\ge0}');
 }
 function fitRows(){
  if($('#list'))centerEntry();
+ for(const el of $$('.fraction')){
+  el.style.fontSize='15px';
+  const available=el.parentElement.parentElement.clientWidth;
+  if(available)el.style.fontSize=Math.min(15,15*(available-1)/el.getBoundingClientRect().width)+'px';
+ }
  for(const el of $$('.sample')){
-  const k=el.querySelector('.katex');if(!k||!el.clientWidth)continue;
+  if(!el.clientWidth)continue;
+  // Restore full equations after resizing from a narrow viewport.
+  if(el.dataset.short){el.innerHTML=math(el.dataset.full,true);delete el.dataset.short}
   el.style.fontSize='16px';
-  const scale=Math.min(1,(el.clientWidth-4)/k.getBoundingClientRect().width);
-  if(scale<.73&&el.dataset.fallback){el.innerHTML=math(el.dataset.fallback,true);el.removeAttribute('data-fallback');el.style.fontSize='15px'}
-  el.style.fontSize=Math.min(16,parseFloat(el.style.fontSize)*(el.clientWidth-5)/el.querySelector('.katex').getBoundingClientRect().width)+'px';
+  const width=()=>el.querySelector('.katex').getBoundingClientRect().width;
+  if((el.clientWidth-5)/width()<.70 && el.dataset.fallback){
+   el.innerHTML=math(el.dataset.fallback,true);el.dataset.short='1';
+  }
+  el.style.fontSize=Math.min(16,16*(el.clientWidth-5)/width())+'px';
  }
 }
 function table(){
@@ -173,16 +178,18 @@ function table(){
  let rows='<div class="grid labels"><div>'+t('公式族','Family')+'</div><div>'+t('代表公式 / 参数','Series / parameters')+'</div><div>'+t('收敛因子','Rate')+' '+math('|\\rho|')+'</div><div>'+t('条目','Entries')+'</div><div></div></div>';
  for(const {f,items,pick:r} of out){
   const name=f.id+' <span>·</span> '+cats()[f.cat],digits=speed(r);
-  const alt=r.order?'{}_{'+r.order+'}F_{'+(r.order-1)+'}\\qquad \\deg P='+r.degree+'\\qquad '+(r.q&&r.q.length<=28?'q='+frac(r.q):'|\\rho|\\approx '+r.rho.toExponential(4).replace(/e([+-]?\d+)/,'\\times10^{$1}')):'';
+  const sample=preview(f,r);
+  const alt=r.A?quotient(r)+'\\,'+basePower(r):f.items.length>1?f.formula:'';
   rows+='<a class="grid row" href="#f/'+f.id+'/'+r.id+'" aria-label="'+title(f)+' · '+r.id+'"><div class="name">'+motif(f)+'<div><b>'+title(f)+'</b><small>'+name+'</small></div></div>'+
-   '<div class="sample" data-fallback="'+esc(alt)+'">'+math(preview(f,r),true)+'</div>'+
-   '<div class="rho" title="'+esc(digits.toPrecision(6)+t(' 位 / 项',' digits per term'))+'"><span>'+rate(r,5)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.max(2,100*Math.log1p(digits)/Math.log(30)))+'%"></i></div></div><div class="num">'+items.length+'</div><div class="go">'+icon('arrow',19)+'</div></a>';
+   '<div class="sample" data-full="'+esc(sample)+'" data-fallback="'+esc(alt)+'">'+math(sample,true)+'</div>'+
+   '<div class="rho" title="'+esc('|ρ| ≈ '+r.rho.toPrecision(8)+' · '+digits.toPrecision(6)+t(' 位 / 项',' digits per term'))+'"><span>'+displayRate(r)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.max(2,100*Math.log1p(digits)/Math.log(30)))+'%"></i></div></div><div class="num">'+items.length+'</div><div class="go">'+icon('arrow',19)+'</div></a>';
  }
  $('#rows').innerHTML=rows;fitRows();
 }
 function notify(msg){let s=$('#status');s.textContent=msg;s.classList.add('pop');clearTimeout(notify.timer);notify.timer=setTimeout(()=>s.classList.remove('pop'),2400)}
 function exportData(rows,id){
  if(!rows.length)return;
+ rows=rows.map(f=>({...f,items:f.items.map(r=>({...r,latex:texText(f,r)}))}));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download=id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
  notify(t('已导出当前结果','Exported current selection'));
 }
@@ -204,7 +211,7 @@ function choose(f,r){
  const lab=key=>key==='ten_corner_series_zh'?t('十条公式表','Table of ten series'):key==='cycles_3_6_proof_zh'?t('推导','Derivation'):key==='circle_hour_families_zh'?t('参数通式','Parameter formulas'):key==='two_angle_one_over_pi_results_zh'||key==='cycles_3_6_zh'?t('原始公式表','Source table'):t('推导笔记','Derivation notes');
  const heading=r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
  let panels=defs(f,r).map(s=>block(s)).join('');
- if(r.A&&r.order>9)panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+r.P.split(',').map((v,i)=>'<div>'+math('p_{'+i+'}')+'<code>'+esc(v)+'</code></div>').join('')+'</div></details>';
+ if(r.P&&r.order>9)panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+r.P.split(',').map((v,i)=>'<div>'+math('p_{'+i+'}')+'<code>'+esc(v)+'</code></div>').join('')+'</div></details>';
  const aliases=r.aliases?.length?'<p class="aliases">'+t('原表编号','Source IDs')+'　'+r.aliases.map(esc).join(' · ')+'</p>':'';
  const mainEq=block(formula(f,r),'primary');
  const exact=texText(f,r);
@@ -213,7 +220,7 @@ function choose(f,r){
  const aliasSearch=filterTokens(state.q);
  const coef=r.order>9&&r.P?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
  $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(notes+origin+'.md',t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+
- (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+panels+'</section>':'')+aliases+rules+shared+
+ (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+(r.order>6?'<p class="caption">'+t('参数按重数取积。','Products count each parameter with its multiplicity.')+'</p>':'')+panels+'</section>':'')+aliases+rules+shared+
  '<details><summary>LaTeX</summary><pre>'+esc(exact)+'</pre></details>'+
  '<div class="sources">'+icon('book',18)+sources.map(v=>ext(notes+v+'.md',lab(v))).join('')+'</div>'+
  '<p class="caption">'+t('长公式可横向滚动。收敛因子按通项绝对值的根值上极限计算。','Scroll long equations sideways. The rate is the root limsup of the absolute summands. Source notes are in Chinese.')+'</p>';
@@ -257,11 +264,11 @@ function article(mode){
   h('收录范围','Scope')+
   para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
   para('孙智伟的三项式编号沿用原清单。图谱也收录超 Catalan 数、Franel 数、Apéry 数与其他组合数内和。条目数按所列参数计算，代数变换可能联系不同条目。目录中的收录顺序与文献优先权无关。','The trinomial series use Zhi-Wei Sun’s numbering. Other entries involve super Catalan, Franel and Apéry numbers and nested binomial sums. Algebraic transformations may relate different records. Inclusion makes no claim of priority.')+
-  h('怎样读表','Reading the index')+para('默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
+  h('怎样读表','Reading the index')+para('目录列出有理收敛因子的精确值，族内列表用小数方便比较。默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','The index gives rational rates exactly. The family list uses decimals for comparison. Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
   block('|\\rho|=\\limsup_{n\\to\\infty}|u_n|^{1/n},\\qquad d=-\\log_{10}|\\rho|')+
   para('同一公式可以有多个来源编号。输入 SC05、VII7、1103、−1/640000 或 109F108 即可查找。按 / 定位搜索框。导出数据保存当前筛选结果，族内的导出按钮保存整个族。','Try SC05, VII7, 1103, −1/640000 or 109F108. Press / to focus search. Export saves the current selection. On a detail page it saves the whole family.')+
   h('数据与笔记','Data and notes')+
-  para('式中 (a)ₙ 是上升阶乘，参数列表表示其乘积。DC 和 HO 条目的多项式系数按次数从小到大保存，整数和有理数以字符串保存。近似值用于排序或选取代数根。原始推导与核验范围见各条所附资料。','Parenthesized lists denote products of rising factorials. DC and HO coefficients are stored in ascending order as exact strings. Decimals specify sorting values or identify algebraic roots. The linked notes describe the derivations and scope of checks.')+
+  para('式中 (a)ₙ 是上升阶乘。每排至多六个参数时直接列出，较长的列表用乘积表示，重复参数按重数计入。约分后的有理收敛比中，四位数及以上的分子或分母写成质因数幂的乘积。DC 和 HO 条目的多项式系数按次数从小到大保存，整数和有理数以字符串保存。近似值用于排序或选取代数根。原始推导与核验范围见各条所附资料。','Lists of up to six parameters are written out. Longer lists use products with multiplicities. Numerators and denominators of reduced rational rates are factored separately from four digits onward. DC and HO coefficients are stored in ascending order as exact strings. Decimals specify sorting values or identify algebraic roots. The linked notes describe the derivations and scope of checks.')+
   block('(a)_n=\\prod_{j=0}^{n-1}(a+j),\\qquad (A)_n=\\prod_{a\\in A}(a)_n')+
   para('封面用两种相反方向的复旋转绘制曲线。调节 m 可以改变旋转对称的阶数。','The cover draws curves from two counter-rotating complex exponentials. Change m to vary their rotational symmetry.')+
   '<div class="sources">'+ext(repo+'/tree/main/notes',t('中文笔记与脚本','Notes and scripts'))+ext(repo,t('GitHub 仓库','GitHub repository'))+'</div>';

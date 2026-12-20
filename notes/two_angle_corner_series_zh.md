@@ -1,14 +1,14 @@
 # 让配平方曲线经过角点：一条超 Catalan 数的 $1/\pi$ 级数
 
-记 $B_n=\binom{2n}{n}$，$S(k,j)=B_kB_j/\binom{k+j}{k}$ 为超 Catalan 数。令
+记 $S(k,j)=\binom{2k}{k}\binom{2j}{j}/\binom{k+j}{k}$ 为超 Catalan 数。令
 $$
-A_n=\sum_{k=0}^n 9^k(-11)^{n-k}B_kB_{n-k}S(k,n-k).
+A_n=\sum_{k=0}^n 9^k(-11)^{n-k}\binom{2k}{k}\binom{2n-2k}{n-k}S(k,n-k).
 $$
 则
 $$
 \boxed{\displaystyle
 \sum_{n=0}^\infty \binom{2n}{n}
-\frac{42n+11}{1600^n}
+\frac{42n+11}{(2^{6}\cdot 5^{2})^n}
 \sum_{k=0}^n
 \frac{9^k(-11)^{n-k}\binom{2k}{k}^2
 \binom{2n-2k}{n-k}^2}{\binom nk}
@@ -130,7 +130,7 @@ $$
 $$
 故 $\langle W^n\rangle=8^{-n}\sum_{k=0}^n\binom nk9^k(-11)^{n-k}S(k,n-k)^2=A_n/8^n$。由 $-22\le W\le18$，可以逐项积分。对任意一次权重 $\alpha+\beta n$，二项展开给出
 $$
-\sum_{n\ge0}\frac{B_n A_n}{1600^n}(\alpha+\beta n)
+\sum_{n\ge0}\frac{\binom{2n}{n} A_n}{(2^{6}\cdot 5^{2})^n}(\alpha+\beta n)
 =\sqrt{50}\left\langle
 \frac{25\beta+(\alpha-\beta/2)H}{H^{3/2}}
 \right\rangle.
