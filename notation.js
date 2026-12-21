@@ -119,6 +119,8 @@ function formulaParts(f, r, compact = false) {
   const index = eq.lastIndexOf('=');
   let lhs = eq.slice(0,index).trim();
   if (compact) lhs = lhs.replace(/^\\sum_\{n=0\}\^(?:\{\\infty\}|\\infty)/, sum);
+  // For mixed products the data marks safe breaks between complete factors.
+  if (f.splitFactors) return [...lhs.split('\n'), eq.slice(index)];
   const factors = [];
   // Splits are between complete binomial factors, never inside an argument.
   const inner = lhs.indexOf('\\sum_{k=');

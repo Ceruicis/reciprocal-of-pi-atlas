@@ -33,6 +33,7 @@ const fixed=(v,d=3)=>parseFloat(v.toPrecision(d)).toString();
 const speed=r=>(-Math.log10(r.rho));
 const rate=(r,d=5)=>r.rho<.0001?math(r.rho.toExponential(d-1).replace(/e([+-]?\d+)/,'\\times10^{$1}')):fixed(r.rho,d);
 function detailRate(r) {
+ if(r.boundary)return '<span class="rate-pair">1<span>'+t('边界收敛','Boundary convergence')+'</span></span>';
  const value=r.absRate||r.q?.replace(/^-/,'');
  if(!value)return rate(r,8);
  // Compare the eight displayed digits as a fraction, without floating-point equality.
@@ -42,17 +43,23 @@ function detailRate(r) {
  return '<span class="rate-pair">'+math('\\displaystyle '+frac(value))+'<span>'+(exact?'= ':'≈ ')+rate(r,8)+'</span></span>';
 }
 const norm=s=>s.toLowerCase().normalize('NFKC').replace(/[−–]/g,'-').replaceAll('，',',').replace(/[\s\\{}]/g,'');
-const familySearch=new Map(),recordSearch=new Map();
+const familySearch=new Map(),recordSearch=new Map(),exactIds=new Map();
 for(const f of data){
  familySearch.set(f,norm([f.zh,f.en,f.id,f.terms,f.formula,...(f.rules||[]).map(r=>r.id)].join(' ')));
  for(const r of f.items){
+  exactIds.set(norm(r.id),r.id);
+  for(const alias of r.aliases||[]){
+   const m=/^Sun \((\d+\.\d+)\)$/.exec(alias);
+   if(m)exactIds.set(m[1],r.id);
+  }
   const label=r.order?String(r.order)+'F'+(r.order-1)+' '+r.order+'阶':'';
   const tag=r.degree+'次 degree'+r.degree;
-  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10)].join(' | ')));
+  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.terms,r.boundary?'边界收敛 boundary':'',r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10)].join(' | ')));
  }
 }
 const filterTokens=q=>q.trim().split(/\s+/).map(norm).filter(Boolean);
 function recMatch(r,token){
+ if(exactIds.has(token))return r.id===exactIds.get(token);
  if(/^(sc\d\d|dc\d{3}|ta\d{3}|ho\d{3}|(i{1,3}|iv|v|vii|[untrhcab])\d+|cy\d-\d+)$/.test(token)) return r.id.toLowerCase()===token||!!r.aliases?.some(a=>token===a.toLowerCase());
  if(/^\d{4,}$/.test(token))return new RegExp('(^|\\D)'+token+'(\\D|$)').test(recordSearch.get(r));
  return recordSearch.get(r).includes(token);
@@ -62,10 +69,11 @@ const byId=(f,id)=>f.items.find(r=>r.id===id);
 const cleanQ=s=>s.replaceAll(' ','');
 function results(){
  const query=filterTokens(state.q), found=[];
+ const matchesSpeed=r=>!state.fast||(state.fast==='boundary'?r.boundary:speed(r)>=Number(state.fast));
  for(const f of data){
   if(!catMatch(f,state.cat))continue;
-  const left=query.filter(token=>!familySearch.get(f).includes(token));
-  const items=f.items.filter(r=>(!state.degree||(state.degree==='5+'?r.degree>=5:+state.degree===r.degree))&&(!state.order||(+state.order===r.order))&&(!state.fast||speed(r)>=Number(state.fast))&&left.every(tok=>recMatch(r,tok)));
+  const left=query.filter(token=>exactIds.has(token)||!familySearch.get(f).includes(token));
+  const items=f.items.filter(r=>(!state.degree||(state.degree==='5+'?r.degree>=5:+state.degree===r.degree))&&(!state.order||(+state.order===r.order))&&matchesSpeed(r)&&left.every(tok=>recMatch(r,tok)));
   if(!items.length)continue;
   if(state.sort==='fast'||state.sort==='slow')items.sort((a,b)=>(state.sort==='fast'?1:-1)*(a.rho-b.rho));
   let pick=items[0];
@@ -124,7 +132,7 @@ function home(){
  document.title=t('1/π 级数图谱','Series for 1/π')+' · Pi Atlas';
  const orders=Array.from(new Set(data.flatMap(f=>f.items.map(r=>r.order).filter(Boolean)))).sort((a,b)=>a-b);
  const stat=(n,w)=>'<div><b>'+n+'</b>'+w+'</div>';
- const selectSet=select('degree',[['',t('全部权重次数','All degrees')],...[1,2,3,4,'5+'].map(n=>[n,t(n+' 次权重','Degree '+n)])],state.degree)+select('order',[['',t('全部超几何阶数','All orders')],...orders.map(n=>[n,n+'F'+(n-1)])],state.order)+select('fast',[['',t('全部收敛速度','All speeds')],...[1,2,4,8,12].map(n=>[n,'≥ '+n+t(' 位 / 项',' digits / term')])],state.fast);
+ const selectSet=select('degree',[['',t('全部权重次数','All degrees')],...[1,2,3,4,'5+'].map(n=>[n,t(n+' 次权重','Degree '+n)])],state.degree)+select('order',[['',t('全部超几何阶数','All orders')],...orders.map(n=>[n,n+'F'+(n-1)])],state.order)+select('fast',[['',t('全部收敛速度','All speeds')],...[1,2,4,8,12].map(n=>[n,'≥ '+n+t(' 位 / 项',' digits / term')]),['boundary',t('边界收敛 · |ρ| = 1','Boundary · |ρ| = 1')]],state.fast);
  $('#main').innerHTML='<section class="hero"><div class="wrap intro"><div class="introtext"><div class="eyebrow"><span></span>RECIPROCAL OF PI ATLAS</div><h1>'+heroTitle()+'</h1><p>'+t('按参数族整理的 Ramanujan 型级数，收录公式、收敛比与推导。','An index of Ramanujan-type series, grouped by family, with convergence rates and derivations.')+'</p><div class="stats">'+stat(data.length,t('公式族','families'))+stat(fmt(count),t('具体公式','series'))+stat(Math.max(...orders),t('最高阶数','max. order'))+'</div></div><div class="art"><div id="plot"></div><div class="plotnav"><button id="prevM" aria-label="'+t('减小对称阶数','Decrease symmetry order')+'">'+icon('chevron',16)+'</button><span id="orderLabel"></span><button id="nextM" aria-label="'+t('增加对称阶数','Increase symmetry order')+'">'+icon('chevron',16)+'</button></div></div></div></section>'+
  '<section class="wrap catalog"><div class="toolbar">'+search('find',t('搜索公式、参数、编号或作者','Find a series, parameter, ID or author'),state.q)+'<button id="filters" class="btn" aria-expanded="'+state.filters+'">'+icon('filter',17)+t('筛选','Filter')+'<i></i></button>'+select('sort',[['default',t('默认排序','Default order')],['fast',t('收敛最快','Fastest first')],['slow',t('收敛最慢','Slowest first')],['count',t('条目最多','Most entries')]],state.sort)+'<button class="btn export" id="export">'+icon('download',17)+t('导出数据','Export')+'</button></div>'+
  '<div id="advanced" '+(state.filters?'':'hidden')+'>'+selectSet+'<button class="bare" data-reset>'+t('清除筛选','Clear filters')+'</button></div><div class="tabrow"><div id="cats"></div><span id="matches" aria-live="polite"></span></div><div id="rows"></div></section>';
@@ -254,13 +262,16 @@ function choose(f,r){
  const mainEq=series(f,r);
  const exact=texText(f,r);
  const shared=f.items.length>1&&formula(f,r)!==f.formula?'<details><summary>'+t('本族记号与通式','Family notation')+'</summary>'+block(f.formula)+f.defs.map(s=>block(s)).join('')+'</details>':'';
- const rules=f.rules?'<details id="rules"><summary>'+t('三个连续参数通式','Three parameter identities')+'</summary>'+f.rules.map(v=>'<h4>'+v.id+'</h4>'+block(v.defs[0])+block(v.eq)).join('')+'</details>':'';
+ const ruleTitle=f.id==='SVI'?t('五个参数族与勒让德边界公式','Five parameter families and the Legendre boundary formula'):t('三个连续参数通式','Three parameter identities');
+ const ruleLinks=f.id==='SVI'?'<div class="sources">'+ext(notes+'sun_vi_rational_zh.md',t('三次权重通式','Cubic weights'))+ext(notes+'sun_vi_rational_weights.txt',t('五族系数表','Coefficient table'))+ext(notes+'sun_vi_telescoping_zh.md',t('相邻项消元','Eliminating adjacent terms'))+'</div>':'';
+ const rules=f.rules?'<details id="rules"><summary>'+ruleTitle+'</summary>'+f.rules.map(v=>'<h4>'+esc(v.id)+'</h4>'+v.defs.map(s=>block(s)).join('')+block(v.eq)).join('')+ruleLinks+'</details>':'';
+ const related=r.related?'<a href="#f/'+esc(r.related)+'">'+t('对应公式 ','Related series ')+esc(r.related.split('/')[1])+icon('arrow',15)+'</a>':'';
  const aliasSearch=filterTokens(state.q);
  const coef=r.order>9&&r.P?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
  $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(notes+origin+'.md',t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+
  (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+(r.order>6?'<p class="caption">'+t('参数按重数取积。','Products count each parameter with its multiplicity.')+'</p>':'')+panels+'</section>':'')+aliases+rules+shared+
  '<details><summary>LaTeX</summary><pre>'+esc(exact)+'</pre></details>'+
- '<div class="sources">'+icon('book',18)+sources.map(v=>ext(notes+v+'.md',lab(v))).join('')+'</div>'+
+ '<div class="sources">'+icon('book',18)+sources.map(v=>ext(notes+v+'.md',lab(v))).join('')+related+'</div>'+
  '<p class="caption">'+t('长公式可横向滚动。收敛因子按通项绝对值的根值上极限计算。','Scroll long equations sideways. The rate is the root limsup of the absolute summands. Source notes are in Chinese.')+'</p>';
  if(f.rules?.some(v=>aliasSearch.includes(v.id.toLowerCase())))$('#rules').open=true;
  $('#copy').onclick=()=>copy(exact);
@@ -301,9 +312,10 @@ function article(mode){
   body=para('Pi Atlas 汇集 '+fmt(count)+' 条关于 1/π 的级数，按参数族或共同的构造分成 '+data.length+' 组。每组在目录中只出现一次，点开即可切换具体取值。','Pi Atlas groups '+fmt(count)+' series for 1/π into '+data.length+' families by shared parameters or construction. Open a family to inspect individual specializations.')+
   h('收录范围','Scope')+
   para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
-  para('孙智伟的三项式编号沿用原清单。图谱也收录超 Catalan 数、Franel 数、Apéry 数与其他组合数内和。条目数按所列参数计算，代数变换可能联系不同条目。目录中的收录顺序与文献优先权无关。','The trinomial series use Zhi-Wei Sun’s numbering. Other entries involve super Catalan, Franel and Apéry numbers and nested binomial sums. Algebraic transformations may relate different records. Inclusion makes no claim of priority.')+
+  para('三项式部分包括孙智伟的原式及配平方得到的其他取值。可用 5.4、6.3、7.11、8.1 或 9.2 等原文式号检索。Franel 数与 gₙ 的对应公式可从详情页互相跳转。相同通项只计一次，通式另列在族内。收录顺序与文献优先权无关。','The trinomial families include series from Zhi-Wei Sun’s lists and further evaluations obtained by completing squares. Search by an original equation number such as 5.4, 6.3, 7.11, 8.1 or 9.2. Links connect the corresponding Franel and gₙ series. A repeated summand counts once. General identities appear inside their families. Inclusion makes no claim of priority.')+
   h('怎样读表','Reading the index')+para('目录和族内列表用小数显示收敛因子。收敛因子为有理数时，详情页同时给出精确值和小数。默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','The index and family lists show decimal rates. For rational rates the entry also gives the exact value. Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
   block('|\\rho|=\\limsup_{n\\to\\infty}|u_n|^{1/n},\\qquad d=-\\log_{10}|\\rho|')+
+  para('收敛因子为 1 的条目有普通收敛的证明。此时每项增加的渐近位数为零，可用“边界收敛”筛选。','Entries with a rate of 1 have proofs of ordinary convergence. Their asymptotic gain in digits per term is zero. Use the boundary filter to find them.')+
   para('同一公式可以有多个来源编号。输入 SC05、VII7、1103、−1/640000 或 109F108 即可查找。按 / 定位搜索框。导出数据保存当前筛选结果，族内的导出按钮保存整个族。','Try SC05, VII7, 1103, −1/640000 or 109F108. Press / to focus search. Export saves the current selection. On a detail page it saves the whole family.')+
   h('数据与笔记','Data and notes')+
   para('式中 (a)ₙ 是上升阶乘。每排至多六个参数时直接列出，较长的列表用乘积表示，重复参数按重数计入。约分后的有理收敛比中，四位数及以上的分子或分母写成质因数幂的乘积。DC 和 HO 条目的多项式系数按次数从小到大保存，整数和有理数以字符串保存。近似值用于排序或选取代数根。原始推导与核验范围见各条所附资料。','Lists of up to six parameters are written out. Longer lists use products with multiplicities. Numerators and denominators of reduced rational rates are factored separately from four digits onward. DC and HO coefficients are stored in ascending order as exact strings. Decimals specify sorting values or identify algebraic roots. The linked notes describe the derivations and scope of checks.')+

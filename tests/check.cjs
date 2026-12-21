@@ -4,6 +4,8 @@ const katex=require(path.join(root,'vendor','katex.min.js'));
 const families=JSON.parse(fs.readFileSync(path.join(root,'atlas.js'),'utf8').trim().slice('window.ATLAS='.length,-1));
 const notation=require(path.join(root,'notation.js'));
 const ids=new Set(), sources=new Set(), exact=new Set();
+const records=new Map(), boundary=[];
+assert.equal(new Set(families.map(f=>f.id)).size,families.length);
 let forms=0, rational=0;
 function checkFactors(digits) {
   const parts=notation.frac(digits).split('\\cdot ');
@@ -50,16 +52,29 @@ function test(tex,id) {
 for(const f of families){
  assert(f.items.length>0&&f.items.some(r=>r.id===f.pick),f.id);
  test(f.formula,f.id);
- for(const rule of f.rules||[])test(rule.eq,rule.id);
+ for(const rule of f.rules||[]){
+  test(rule.eq,rule.id);
+  for(const d of rule.defs)test(d,rule.id);
+ }
  for(const r of f.items){
   assert(!ids.has(r.id),r.id);
   ids.add(r.id);
-  assert(r.rho>0&&r.rho<1&&Number.isInteger(r.degree),r.id);
+  records.set(f.id+'/'+r.id,r);
+  assert(r.rho>0&&r.rho<=1&&Number.isInteger(r.degree),r.id);
+  assert.equal(!!r.boundary,r.rho===1,r.id);
+  if(r.boundary){
+   assert.equal(r.absRate,'1',r.id);
+   boundary.push(r.id);
+  }
   const eq=notation.formula(f,r);
   assert(eq.includes('\\pi')&&!eq.includes('\\pi^'),r.id);
   test(eq,r.id);
   if(r.blocks)checkBlocks(r);
   const parts=notation.formulaParts(f,r,true);
+  if(f.splitFactors){
+   assert.equal(eq,r.eq.replaceAll('\n',''),r.id);
+   assert(parts.length<=4&&parts.every(s=>s.length>0),r.id);
+  }
   const preview=notation.formula(f,r,true);
   assert.equal(preview,eq.replace(/^\\sum_\{n=0\}\^(?:\{\\infty\}|\\infty)/,'\\sum_{n\\ge0}'),r.id);
   assert.equal(parts.join(''),preview,r.id);
@@ -99,12 +114,16 @@ for(const f of families){
    parts.forEach(checkFactors);
    if(r.q)assert(eq.includes(notation.frac(r.q)),r.id);
    else assert(full.includes(notation.frac(r.absRate)),r.id);
-   const [u,v]=parts.map(Number);
+   const [u,v=1]=parts.map(Number);
    assert(Math.abs(Math.abs(u/v)/r.rho-1)<1e-12,r.id);
   }
   sources.add(r.source||f.source);
  }
 }
+for(const [id,r] of records){
+ if(r.related)assert.equal(records.get(r.related)?.related,id,id);
+}
+assert.deepEqual(boundary.sort(),['GT01','VI-L','WN-R']);
 for (const src of sources)assert(fs.existsSync(path.join(root,'notes',src+'.md')),src);
 console.log(rational+' rational rates checked');
 console.log(families.length+' families, '+ids.size+' records, '+forms+' math expressions, '+sources.size+' source notes');
