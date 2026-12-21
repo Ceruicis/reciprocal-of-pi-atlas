@@ -1,7 +1,9 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const katex=require(path.join(root,'vendor','katex.min.js'));
-const families=JSON.parse(fs.readFileSync(path.join(root,'atlas.js'),'utf8').trim().slice('window.ATLAS='.length,-1));
+const base=JSON.parse(fs.readFileSync(path.join(root,'atlas.js'),'utf8').trim().slice('window.ATLAS='.length,-1));
+const extra=JSON.parse(fs.readFileSync(path.join(root,'sun.js'),'utf8').trim().slice('window.SUN_SERIES='.length,-1));
+const families=require('../collection.js')(base,extra);
 const notation=require(path.join(root,'notation.js'));
 const ids=new Set(), sources=new Set(), exact=new Set();
 const records=new Map(), boundary=[];
@@ -71,7 +73,7 @@ for(const f of families){
   test(eq,r.id);
   if(r.blocks)checkBlocks(r);
   const parts=notation.formulaParts(f,r,true);
-  if(f.splitFactors){
+  if((f.splitFactors||r.sun)&&r.eq){
    assert.equal(eq,r.eq.replaceAll('\n',''),r.id);
    assert(parts.length<=4&&parts.every(s=>s.length>0),r.id);
   }
@@ -88,6 +90,7 @@ for(const f of families){
   const defs=notation.defs(f,r);
   for(const t of defs)test(t,r.id);
   const full=notation.texText(f,r);
+  if(r.sun)assert.doesNotMatch(full,/\\(?:log|ln)\b/,r.id);
   assert(!full.includes('undefined')&&!exact.has(full),r.id);
   exact.add(full);
   if(f.cat==='hyp') {
@@ -123,7 +126,44 @@ for(const f of families){
 for(const [id,r] of records){
  if(r.related)assert.equal(records.get(r.related)?.related,id,id);
 }
-assert.deepEqual(boundary.sort(),['GT01','VI-L','WN-R']);
+assert.deepEqual(boundary.sort(),['GT01','VI-L','WN-R','ZW056']);
+const sun=[...records.values()].filter(r=>r.sun);
+assert.equal(records.size,1640);
+assert.equal(families.length,68);
+assert.equal(sun.length,494);
+assert.equal(families.filter(f=>f.items.some(r=>r.sun)).length,40);
+assert.equal(sun.filter(r=>r.denDegree).length,57);
+assert.equal(new Set(sun.map(r=>r.sun.no)).size,494);
+assert.equal(sun.filter(r=>r.sun.correction).length,14);
+assert.equal(sun.filter(r=>r.sun.kind==='replacement').length,1);
+assert.equal(extra.records.filter(r=>!r.entry).length,126);
+for(const r of sun){
+ const s=r.sun;
+ assert(s.url&&s.loc&&s.no>0&&s.no<=494,s.code);
+ assert.equal(s.code,'ZW'+String(s.no).padStart(3,'0'));
+ if(s.dual){
+  const other=records.get(s.dual);
+  assert(other?.sun?.dual&&records.get(other.sun.dual)===r,r.id);
+ }
+ if(s.also)assert(s.also.url,s.code);
+ if(s.more)sources.add(s.more);
+ sources.add(s.proof);
+}
+assert.equal(sun.filter(r=>r.sun.dual).length,40);
 for (const src of sources)assert(fs.existsSync(path.join(root,'notes',src+'.md')),src);
+// Each register and the supplement link back to the canonical family and ID.
+const notes=path.join(root,'notes');
+const routes=new Set();
+for (const file of fs.readdirSync(notes).filter(name=>/^sun_.*\.md$/.test(name))){
+ const text=fs.readFileSync(path.join(notes,file),'utf8');
+ for(const [,target] of text.matchAll(/\]\(([^()\s]+?\.(?:md|py|js|json))(?:#[^()\s]+)?\)/g)){
+  if(!/^https?:\/\//.test(target))assert(fs.existsSync(path.resolve(notes,target)),file+' → '+target);
+ }
+ for(const [,route] of text.matchAll(/https:\/\/ceruicis\.github\.io\/reciprocal-of-pi-atlas\/#sun\/([^)\s]+)/g)){
+  assert(records.get(route)?.sun,file+' → '+route);
+  if(/^sun_(register_|public_1pi_index_)/.test(file))routes.add(route);
+ }
+}
+assert.equal(routes.size,sun.length);
 console.log(rational+' rational rates checked');
 console.log(families.length+' families, '+ids.size+' records, '+forms+' math expressions, '+sources.size+' source notes');

@@ -1,8 +1,8 @@
 # Pi Atlas · 1/π 级数图谱
 
-[打开图谱 · Browse Pi Atlas](https://ceruicis.github.io/reciprocal-of-pi-atlas/) · [推导与脚本](notes/) · [公式数据](atlas.js)
+[打开图谱 · Browse Pi Atlas](https://ceruicis.github.io/reciprocal-of-pi-atlas/) · [推导与脚本](notes/) · [孙智伟专题](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun) · [基础数据](atlas.js) · [专题数据](sun.js)
 
-这里按参数族或共同构造整理 **49 组、1,272 条** 关于 $1/\pi$ 的级数。同族特例共用一个入口，可以按编号、参数、权重次数、超几何阶数和收敛速度检索。打开条目可以复制 LaTeX、复制固定链接或导出 JSON。
+这里按参数族或共同构造整理 **68 组、1,640 条** 关于 $1/\pi$ 的级数。同族特例共用一个入口，可以按编号、参数、权重次数、超几何阶数和收敛速度检索。打开条目可以复制 LaTeX、复制固定链接或导出 JSON。
 
 A bilingual, searchable index of series for $1/\pi$. Each family has a single entry in the index. Its detail view lists individual specializations, exact formulas, and links to the mathematical notes in Chinese.
 
@@ -14,24 +14,40 @@ A bilingual, searchable index of series for $1/\pi$. Each family has a single en
 | Rational cover · 有理覆盖 | [DC001](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCR/DC001) | [收敛比为 −1/640000 的公式](notes/powered_two_angle_fast_pi_zh.md) |
 | Two circles · 双圆 | [HO124](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCU/HO124) | [高阶核](notes/high_order_kernels_zh.md) · [连续参数](notes/circle_hour_families_zh.md) |
 
+## 孙智伟专题 · Zhi-Wei Sun collection
+
+[专题页](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun)按 40 个公式族整理 **494 条** 无对数级数。[证明索引](notes/sun_public_1pi_index_zh.md)提供论文、式号与推导的对照。可输入 `1102.5649 3.28`、`III13′`、`ZW494` 等，也可在专题页选择文献。专题与总图谱共用同一批记录。
+
+| 范围 | 条数 | 例子 |
+|---|---:|---|
+| [早期清单](notes/sun_register_a_zh.md) | 188 | [Apéry 多项式](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/AP/ZW001) · [Pochhammer 卷积](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/CP/ZW080) |
+| [带撇式及混合三项式](notes/sun_register_bc_zh.md) | 132 | [I1′](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/SI/I1p) · [IX1](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/SIX/IX1) |
+| [高次权重和代数参数](notes/sun_register_de_zh.md) | 104 | [Domb 数](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/DOM/ZW366) · [五阶超几何式](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/H56/ZW401) |
+| [早期预印本版本](notes/sun_register_h_zh.md) | 42 | [Cooper 数](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/CO/ZW428) · [三项式卷积](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/SN/ZW458) |
+| [对照式与推论](notes/sun_public_1pi_index_zh.md#补充表) | 28 | [对偶式](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/K6/CY3-04) · [二阶调和数](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/HM/ZW494) |
+
+专题沿用已有的 126 个条目，新增 368 条。通项仅差整体倍数的写法归并，能由消项或变换互相推出的不同通项各自保留。13 个校正值与 1 个同核替代式单独标注，均已计入表中。[III13r](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/SIII/III13r) 是旧版 III13′ 的替代式，[说明](notes/sun_III13_prime_history_zh.md)给出反证与新权重。
+
+The collection includes Sun’s conjectures, earlier versions, dual evaluations and corollaries. A paper and an equation number together narrow a search. Links connect 20 pairs of real algebraic arguments. The flags for corrections and the replacement refer to the cited versions. The collection makes no claim of priority.
+
 ## 三项式级数 · Trinomial series
 
-以下 8 组共 127 条。点击编号进入相应的公式族，也可以在图谱中搜索原文式号，例如 `5.24`、`7.11` 或 `9.1`。最近得到的五条 $w_n$ 级数从 [WN06](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN06) 排到 [WN10](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN10)。
+下表选列 8 组，共 144 条。点击编号进入相应的公式族，也可以在图谱中搜索原文式号，例如 `5.24`、`7.11` 或 `9.1`。另有五条 $w_n$ 级数从 [WN06](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN06) 排到 [WN10](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN10)。
 
 | 族 · Family | 条数 · Count | 示例 · Entry | 证明和通式 · Notes |
 |---|---:|---|---|
-| $T_n(b,c)^3$ · VI | 37 | [VI1](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVI/VI1) | [孙智伟三式](notes/sun_vi_square_zh.md) · [十六条代数取值](notes/sun_vi_search_zh.md) · [五个参数族](notes/sun_vi_rational_zh.md) · [相邻项消元](notes/sun_vi_telescoping_zh.md) |
-| $T_n(a,c)T_n(b,d)^2$ · VIII | 7 | [VIII1](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVIII/VIII1) | [两条混合式](notes/sun_mixed_45_zh.md) · [另外五条](notes/sun_viii_five_zh.md) |
+| $T_n(b,c)^3$ · VI | 40 | [VI1](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVI/VI1) | [孙智伟三式](notes/sun_vi_square_zh.md) · [十六条代数取值](notes/sun_vi_search_zh.md) · [五个参数族](notes/sun_vi_rational_zh.md) · [相邻项消元](notes/sun_vi_telescoping_zh.md) |
+| $T_n(a,c)T_n(b,d)^2$ · VIII | 13 | [VIII1](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVIII/VIII1) | [两条混合式](notes/sun_mixed_45_zh.md) · [另外五条](notes/sun_viii_five_zh.md) |
 | $\binom{2n}{n}T_n(a,c)T_{2n}(b,d)$ · X | 8 | [X1](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SX/X1) | [三条原式](notes/sun_x_square_zh.md) · [另外五条](notes/sun_x_five_zh.md) |
-| Zagier $Z_n$ | 26 | [ZT04](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/ZT/ZT04) | [原式与伴随式](notes/sun_zagier_zh.md) |
+| Zagier $Z_n$ | 29 | [ZT04](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/ZT/ZT04) | [原式与伴随式](notes/sun_zagier_zh.md) |
 | Franel $f_n$ | 17 | [FT13](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/FT/FT13) | [十二条原式](notes/sun_franel_zh.md) · [另外五条](notes/franel_five_zh.md) |
 | $g_n$ | 13 | [GT11](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/GT/GT11) | [二项变换与配平方](notes/sun_gn_zh.md) |
-| Apéry $\beta_n$ | 7 | [BT01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/BT/BT01) | [原式与伴随式](notes/sun_apery_beta_zh.md) · [另外五条](notes/sun_apery_beta_five_zh.md) |
+| Apéry $\beta_n$ | 12 | [BT01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/BT/BT01) | [原式与伴随式](notes/sun_apery_beta_zh.md) · [另外五条](notes/sun_apery_beta_five_zh.md) |
 | $w_n$ | 12 | [WN07](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN07) | [原式与边界情形](notes/sun_wn_zh.md) · [另外五条](notes/sun_wn_five_zh.md) |
 
 同一通项在几份笔记中出现时只收一次。例如 [GT11](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/GT/GT11) 的证明用到了 [FT13](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/FT/FT13)，两条公式可以互相跳转。VI 型的通式与系数表在族内展开，只有具体取值计入条数。
 
-Three entries have convergence factor $1$. The **Boundary convergence** filter selects [VI-L](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVI/VI-L), [GT01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/GT/GT01) and [WN-R](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN-R). The proof notes address ordinary convergence in each case.
+Four entries have convergence factor $1$. The **Boundary convergence** filter selects [ZW056](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun/GP/ZW056), [VI-L](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVI/VI-L), [GT01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/GT/GT01) and [WN-R](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN-R). The proof notes address ordinary convergence in each case.
 
 ## 公式记号
 
@@ -50,30 +66,32 @@ $$
 
 - 双圆原表有 836 条，另有 124 条高阶特例。含 U 类证明的 736 条与这 124 条共用双圆参数族入口。原表中的多条证明编号保留为搜索别名。
 - 二角表的重合项沿用双圆编号。三个连续参数通式随族列出。三至六阶循环按核归类，三阶和四阶同时可从超几何分类访问。
-- 三项式还包括孙智伟清单中 I 至 V 型的 51 条及 VII2、VII7。原文编号和图谱编号都可以检索。
+- 三项式按 I 至 X 型及与各组合数的乘积归类。同族可含一次权重、高次权重和有理函数权重。后者显示分子和分母的次数，筛选时另列。
 - 总数统计图谱所列的具体取值。不同的条目可能有代数变换关系。文献出处及核验范围见各篇笔记，收录本身不涉及优先权认定。
 
 For a summand $u_n$ the index reports $|\rho|=\limsup |u_n|^{1/n}$ and $-\log_{10}|\rho|$ asymptotic decimal digits per term. Numerical checks help catch transcription errors. See the linked notes for mathematical arguments and the coverage of each computation.
 
 ## Files and local use
 
-Open [index.html](index.html) directly in a browser. All assets are local. An HTTP server, package installation and a build step are optional. For a local HTTP preview, run `python -m http.server 8000` from this directory.
+Open [index.html](index.html) directly in a browser. All assets needed to display the formulas are local. Source links open the proof notes on GitHub or the cited papers. An HTTP server, package installation and a build step are optional. For a local HTTP preview, run `python -m http.server 8000` from this directory.
 
-- [atlas.js](atlas.js) contains an array of families. Each family has an ID, bilingual names, a representative ID in `pick`, an array of `items`, and common notation. The interface computes counts from these records.
+- [atlas.js](atlas.js) contains an array of families. Each family has an ID, bilingual names, a representative ID in `pick`, an array of `items`, and common notation. The original 1,272 entries retain their IDs and links.
+- [sun.js](sun.js) supplies source locations and specializations. [collection.js](collection.js) adds 19 families, attaches provenance to existing rows and inserts each additional record once. The topic page, full index, LaTeX and JSON exports all read this merged catalogue.
 - For hypergeometric records, `A` and `B` list the upper and extra lower parameters. Each side uses direct notation through six entries and a product above six. The denominator always includes $(1)_n^3$. Lists retain multiplicities. `q` stores a signed reduced fraction. Algebraic bases use `argument` with optional `exponent`. Polynomial coefficients in `P` run from constant to leading term, with value $C/\pi$. Explicit weights and right-hand sides use `weight` and `rhs`.
 - Other entries use `eq` and optional `defs`. When available, `absRate` stores their exact rational convergence factor. The numeric `rho` is its positive approximation for ranking. Exact integers and fractions stay in strings. JSON exports include a `latex` field with the typeset notation.
 - [notation.js](notation.js) generates the displayed equations and copyable LaTeX. [KaTeX 0.16.22](vendor/KaTeX-LICENSE.txt) and its WOFF2 fonts are bundled locally.
 
 ## Checks
 
-Run the commands below from the project root. The first uses Node.js and the bundled renderer. The two numerical checks use Python 3.9+ and mpmath. The final two scripts also use SymPy.
+Run the commands below from the project root. Use Node.js for the structural check and Python 3.10+ with mpmath, SymPy and python-flint for the numerical and algebraic checks. Run the code in trusted copies of the notes, since the Sun check uses Python definitions from their code blocks.
 
 ```sh
 node tests/check.cjs
 python tests/check_sums.py
 python tests/check_trinomials.py
+python tests/check_sun.py
 python notes/ten_corner_series.py --sum
 python notes/sun_vii7_square.py
 ```
 
-The structural test checks IDs, representative entries, notation, parameter counts, prime decompositions, source links and rendering. The first numerical test sums all 960 DC and HO entries. The second reads the TeX of the 127 entries in the table above and recomputes the sums by recurrence. It uses the Shanks transformation for the three boundary cases. The final scripts check the ten corner identities and the VII7 construction.
+The structural test checks IDs, representative entries, notation, parameter counts, prime decompositions, source links and rendering. The first numerical test sums all 960 DC and HO entries. The second reads the TeX of the original 127 entries of the eight trinomial families and recomputes the sums by recurrence. It uses the Shanks transformation for the three original boundary cases. The Sun check compares the new formulas with the reference tables, checks the 126 linked IDs and 494 rates, and evaluates all 28 additional sums. See [the interval verification](notes/sun_public_1pi_intervals_zh.md) for the first 466 values, including ZW056. The final scripts check the ten corner identities and the VII7 construction.

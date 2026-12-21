@@ -26,8 +26,67 @@ function math(src,display=false){
 }
 const block=(expr,cls='')=>'<div class="equation '+cls+'" tabindex="0">'+math(expr,true)+'</div>';
 function ext(h,text,cls=''){return '<a class="'+cls+'" href="'+h+'" target="_blank" rel="noopener">'+text+icon('north',14)+'</a>'}
-const cats=()=>({all:t('全部','All'),hyp:t('超几何','Hypergeometric'),bin:t('组合数','Binomial'),tri:t('三项式','Trinomial'),cyc:t('循环','Cyclic')});
+const cats=()=>({all:t('全部','All'),hyp:t('超几何','Hypergeometric'),bin:t('组合数','Binomial'),tri:t('三项式','Trinomial'),conv:t('卷积','Convolution'),cyc:t('循环','Cyclic')});
 const catMatch=(f,cat)=>cat==='all'||cat===f.cat||cat===f.also;
+const sunData=data.filter(f=>f.items.some(r=>r.sun)).map(f=>{
+ const items=f.items.filter(r=>r.sun).sort((a,b)=>a.sun.no-b.sun.no);
+ return {...f,items,pick:items.some(r=>r.id===f.pick)?f.pick:items[0].id};
+}).sort((a,b)=>a.items[0].sun.no-b.items[0].sun.no);
+const sunRecords=sunData.flatMap(f=>f.items);
+let sunMode=false;
+const catalogue=()=>sunMode?sunData:data;
+const collectionURL=()=>sunMode?'#sun':'#atlas';
+const entryURL=(f,r)=>(sunMode?'#sun/':'#f/')+f.id+'/'+r.id;
+const inSection=(s,section)=>{
+ switch(section){
+  case 'main':return s.no<=424;
+  case 'history':return s.no>424&&s.no<=466;
+  case 'extra':return s.no>466;
+  case 'fixed':return !!s.correction&&s.kind!=='replacement';
+  case 'replacement':return s.kind==='replacement';
+  default:return true;
+ }
+};
+function sectionLabel(section){
+ return {all:t('全部','All'),main:t('主表','Main list'),history:t('旧版','Earlier versions'),
+  extra:t('补充','Supplements'),fixed:t('校正','Corrections'),replacement:t('替代','Replacement')}[section];
+}
+function sourceLabel(ref){
+ if(ref==='NJU')return t('南京大学讲稿','Nanjing lecture');
+ return /^\d/.test(ref)?'arXiv:'+ref:ref;
+}
+function sunKind(s){
+ return ({dual:t('对偶式','Dual'),corollary:t('推论','Corollary'),harmonic:t('调和数','Harmonic sum'),
+  comparison:t('对照式','Comparison'),replacement:t('同核替代式','Replacement')})[s.kind]
+  ||sectionLabel(s.no<=424?'main':'history');
+}
+function sunHeading(){
+ const report=ext(notes+'sun_public_1pi_index_zh.md',t('收录说明与证明索引','Sources and proof index'));
+ return '<section class="hero collection"><div class="wrap"><div><div class="eyebrow"><span></span>ZHI-WEI SUN · 1/π</div>'+
+  '<h1>'+t('孙智伟专题','Zhi-Wei Sun’s series')+'</h1>'+
+  '<p>'+t('查阅猜想、早期版本和相关推论。可同时输入论文编号与式号，如 <span class="example">1102.5649 3.28</span>。','Search conjectures, earlier versions and related identities by paper and equation, e.g. <span class="example">1102.5649 3.28</span>.')+'</p></div>'+
+  '<div class="overview"><strong>'+sunData.length+'</strong> '+t('族','families')+' <strong>'+sunRecords.length+'</strong> '+t('条','series')+report+'</div></div></section>';
+}
+function sunFilters(){
+ const refs=[...new Set(sunRecords.flatMap(({sun:s})=>[s.ref,s.also?.ref]).filter(Boolean))].sort();
+ const buttons=['all','main','history','extra','fixed','replacement'].map(section=>{
+  const num=sunRecords.filter(r=>inSection(r.sun,section)).length;
+  return '<button data-section="'+section+'" aria-pressed="'+(state.section===section)+'">'+sectionLabel(section)+' <span>'+num+'</span></button>';
+ });
+ return '<div class="scope"><div class="sections">'+buttons.join('')+'</div>'+
+  select('paper',[['',t('全部文献','All sources')],...refs.map(ref=>[ref,sourceLabel(ref)])],state.paper)+'</div>';
+}
+function provenance(f,r){
+ const s=r.sun;
+ if(!s)return '';
+ const cite=({url,ref,loc})=>ext(url,esc(sourceLabel(ref)+(loc?' · '+loc:'')));
+ const code=s.code;
+ const dual=s.dual?'<a href="'+(sunMode?'#sun/':'#f/')+s.dual+'">'+t('对偶式 ','Dual ')+esc(s.dual.split('/')[1])+icon('arrow',14)+'</a>':'';
+ const status=s.kind==='replacement'?sunKind(s):s.correction?sunKind(s)+' · '+sectionLabel('fixed'):sunKind(s);
+ return '<div class="provenance"><div><span class="pubtag'+(s.correction?' edited':'')+'">'+status+'</span>'+
+   (sunMode?(code===r.id?'':'<span class="code">'+code+'</span>'):'<a class="code" href="#sun/'+f.id+'/'+r.id+'">'+code+'</a>')+cite(s)+(s.also?cite(s.also):'')+dual+'</div>'+
+   (s.correction?'<p>'+esc(s.correction[en?1:0])+'</p>':'')+'</div>';
+}
 const title=f=>esc(en?f.en:f.zh);
 const fixed=(v,d=3)=>parseFloat(v.toPrecision(d)).toString();
 const speed=r=>(-Math.log10(r.rho));
@@ -42,38 +101,88 @@ function detailRate(r) {
  const exact=BigInt(digits.replace('.',''))*den===num*10n**BigInt(7-Number(exp));
  return '<span class="rate-pair">'+math('\\displaystyle '+frac(value))+'<span>'+(exact?'= ':'≈ ')+rate(r,8)+'</span></span>';
 }
-const norm=s=>s.toLowerCase().normalize('NFKC').replace(/[−–]/g,'-').replaceAll('，',',').replace(/[\s\\{}]/g,'');
-const familySearch=new Map(),recordSearch=new Map(),exactIds=new Map();
+const norm=s=>s.toLowerCase().normalize('NFKC').replace(/[−–]/g,'-').replaceAll('，',',')
+ .replace(/\\prime|[’′]/g,"'").replace(/^arxiv:/,'').replace(/[\s\\{}]/g,'');
+const familySearch=new Map(),recordSearch=new Map(),exactIds=new Map(),equations=new Map();
+const sourceKeys=new Set();
+function locKeys(loc){
+ if(!loc)return [];
+ const labels=loc.split(' · ');
+ // Keep the numbers in remarks and examples searchable alongside numbered formulas.
+ return labels.concat(loc.match(/\d+\.\d+[′']*/g)||[]).map(norm)
+  .filter(v=>/^(?:\d+\.\d+|[ivx]+\d+)/.test(v));
+}
+function indexEquation(id,{loc,ref}){
+ if(ref&&/^\d/.test(ref)){
+  sourceKeys.add(ref);
+  sourceKeys.add(ref.replace(/v\d+$/,''));
+ }
+ for(const code of locKeys(loc)){
+  if(!equations.has(code))equations.set(code,new Set());
+  equations.get(code).add(id);
+ }
+}
 for(const f of data){
- familySearch.set(f,norm([f.zh,f.en,f.id,f.terms,f.formula,...(f.rules||[]).map(r=>r.id)].join(' ')));
+ familySearch.set(f.id,norm([f.zh,f.en,f.id,f.terms,f.formula,...f.defs,...(f.rules||[]).map(r=>r.id)].join(' ')));
  for(const r of f.items){
   exactIds.set(norm(r.id),r.id);
+  const s=r.sun;
+  if(s){
+   exactIds.set(norm(s.code),r.id);
+   indexEquation(r.id,s);
+   if(s.also)indexEquation(r.id,s.also);
+  }
   for(const alias of r.aliases||[]){
    const m=/^Sun \((\d+\.\d+)\)$/.exec(alias);
-   if(m)exactIds.set(m[1],r.id);
+   if(m)indexEquation(r.id,{loc:m[1]});
   }
   const label=r.order?String(r.order)+'F'+(r.order-1)+' '+r.order+'阶':'';
   const tag=r.degree+'次 degree'+r.degree;
-  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.terms,r.boundary?'边界收敛 boundary':'',r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10)].join(' | ')));
+  const publication=s?[s.ref,s.loc,s.also?.ref,s.also?.loc,s.code,s.kind,'Sun Zhi-Wei 孙智伟',
+    s.kind==='dual'?'对偶 conjugate':s.kind==='replacement'?'替代':s.kind==='corollary'?'推论':'',
+    s.correction&&s.kind!=='replacement'?'校正 勘误 correction corrected':'',s.kernel?'卷积'+s.kernel+' type'+s.kernel:''].join(' '):'';
+  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.terms,r.boundary?'边界收敛 boundary':'',r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10),publication,r.denDegree?'有理权重 rational weight':''].join(' | ')));
  }
 }
-const filterTokens=q=>q.trim().split(/\s+/).map(norm).filter(Boolean);
+const filterTokens=q=>q.trim().split(/\s+/).map(norm).map(v=>v.replace(/^\((\d+\.\d+)\)$/,'$1')).filter(Boolean);
 function recMatch(r,token){
  if(exactIds.has(token))return r.id===exactIds.get(token);
- if(/^(sc\d\d|dc\d{3}|ta\d{3}|ho\d{3}|(i{1,3}|iv|v|vii|[untrhcab])\d+|cy\d-\d+)$/.test(token)) return r.id.toLowerCase()===token||!!r.aliases?.some(a=>token===a.toLowerCase());
+ if(equations.has(token))return equations.get(token).has(r.id);
+ if(['孙智伟','sun','zhi-wei'].includes(token))return !!r.sun;
+ if(/^(sc\d\d|dc\d{3}|ta\d{3}|ho\d{3}|(i{1,3}|iv|v|vii|[untrhcab])\d+|cy\d-\d+)$/.test(token))return r.id.toLowerCase()===token||!!r.aliases?.some(a=>token===a.toLowerCase());
  if(/^\d{4,}$/.test(token))return new RegExp('(^|\\D)'+token+'(\\D|$)').test(recordSearch.get(r));
  return recordSearch.get(r).includes(token);
 }
-const state={q:'',cat:'all',sort:'default',degree:'',order:'',fast:'',filters:false,m:5};
+const defaults=()=>({q:'',cat:'all',sort:'default',degree:'',order:'',fast:'',filters:false,m:5,section:'all',paper:''});
+const atlasState=defaults(),sunState=defaults();
+let state=atlasState;
 const byId=(f,id)=>f.items.find(r=>r.id===id);
-const cleanQ=s=>s.replaceAll(' ','');
+// When a record has two references, require the paper and the equation
+// to belong to the same one. For example (5.9) is (5.1) in the later paper.
+function citationFilter(tokens,paper=''){
+ const refs=tokens.filter(tok=>sourceKeys.has(tok));
+ const keys=tokens.filter(tok=>equations.has(tok));
+ if(!refs.length&&!paper)return ()=>true;
+ return ({sun:s})=>!!s&&[s,s.also].some(c=>c&&(!paper||c.ref===paper)
+   &&refs.every(ref=>ref===c.ref||ref===c.ref.replace(/v\d+$/,''))
+   &&keys.every(key=>locKeys(c.loc).includes(key)));
+}
 function results(){
  const query=filterTokens(state.q), found=[];
+ const matchesPaper=citationFilter(query,state.paper);
  const matchesSpeed=r=>!state.fast||(state.fast==='boundary'?r.boundary:speed(r)>=Number(state.fast));
- for(const f of data){
+ const matchesDegree=r=>{
+  if(!state.degree)return true;
+  if(state.degree==='rational')return !!r.denDegree;
+  return !r.denDegree&&(state.degree==='5+'?r.degree>=5:+state.degree===r.degree);
+ };
+ for(const f of catalogue()){
   if(!catMatch(f,state.cat))continue;
-  const left=query.filter(token=>exactIds.has(token)||!familySearch.get(f).includes(token));
-  const items=f.items.filter(r=>(!state.degree||(state.degree==='5+'?r.degree>=5:+state.degree===r.degree))&&(!state.order||(+state.order===r.order))&&matchesSpeed(r)&&left.every(tok=>recMatch(r,tok)));
+  const left=query.filter(token=>exactIds.has(token)||equations.has(token)||['sun','孙智伟','zhi-wei'].includes(token)||!familySearch.get(f.id).includes(token));
+  const items=f.items.filter(r=>matchesDegree(r)&&(!state.order||(+state.order===r.order))&&matchesSpeed(r)
+   &&(!sunMode||inSection(r.sun,state.section))
+   &&matchesPaper(r)
+   &&left.every(tok=>recMatch(r,tok)));
   if(!items.length)continue;
   if(state.sort==='fast'||state.sort==='slow')items.sort((a,b)=>(state.sort==='fast'?1:-1)*(a.rho-b.rho));
   let pick=items[0];
@@ -87,7 +196,7 @@ function results(){
 function shell(section){
  const item=(where,zh,eng)=>'<a '+(section===where?'aria-current="page" ':'')+'href="#'+where+'">'+t(zh,eng)+'</a>';
  document.documentElement.lang=en?'en':'zh-CN';
- $('#mast').innerHTML='<a class="logo" href="#atlas"><img src="mark.svg" alt="" width="35" height="35">Pi Atlas</a><nav>'+item('atlas','公式图谱','Atlas')+item('methods','方法笔记','Methods')+item('about','关于','About')+'</nav><div class="right"><button id="lang" aria-label="'+t('Switch to English','切换中文')+'">'+icon('globe',17)+t('EN','中文')+'</button><span></span>'+ext(repo,icon('github',19)+'<span>GitHub</span>','github')+'</div>';
+ $('#mast').innerHTML='<a class="logo" href="#atlas"><img src="mark.svg" alt="" width="35" height="35">Pi Atlas</a><nav>'+item('atlas','公式图谱','Atlas')+item('sun','孙智伟专题','Zhi-Wei Sun')+item('methods','方法笔记','Methods')+item('about','关于','About')+'</nav><div class="right"><button id="lang" aria-label="'+t('Switch to English','切换中文')+'">'+icon('globe',17)+t('EN','中文')+'</button><span></span>'+ext(repo,icon('github',19)+'<span>GitHub</span>','github')+'</div>';
  $('#lang').onclick=()=>{en=!en;try{localStorage.setItem('atlas.lang',en?'en':'zh')}catch{};route(true)};
  $('#foot').innerHTML='<a href="#atlas"><img src="mark.svg" alt="" width="24" height="24">Pi Atlas</a><span>'+t('公式、参数与推导笔记','Series, parameters and derivations')+'</span>'+ext(repo,'GitHub');
 }
@@ -129,25 +238,30 @@ function search(id,ph,val=''){
  return '<div class="search">'+icon('search',19)+'<input id="'+id+'" type="search" aria-label="'+esc(ph)+'" placeholder="'+esc(ph)+'" value="'+esc(val)+'" autocomplete="off" spellcheck="false"><kbd>/</kbd></div>';
 }
 function home(){
- document.title=t('1/π 级数图谱','Series for 1/π')+' · Pi Atlas';
- const orders=Array.from(new Set(data.flatMap(f=>f.items.map(r=>r.order).filter(Boolean)))).sort((a,b)=>a-b);
+ document.title=(sunMode?t('孙智伟专题','Zhi-Wei Sun'):t('1/π 级数图谱','Series for 1/π'))+' · Pi Atlas';
+ const orders=Array.from(new Set(catalogue().flatMap(f=>f.items.map(r=>r.order).filter(Boolean)))).sort((a,b)=>a-b);
  const stat=(n,w)=>'<div><b>'+n+'</b>'+w+'</div>';
- const selectSet=select('degree',[['',t('全部权重次数','All degrees')],...[1,2,3,4,'5+'].map(n=>[n,t(n+' 次权重','Degree '+n)])],state.degree)+select('order',[['',t('全部超几何阶数','All orders')],...orders.map(n=>[n,n+'F'+(n-1)])],state.order)+select('fast',[['',t('全部收敛速度','All speeds')],...[1,2,4,8,12].map(n=>[n,'≥ '+n+t(' 位 / 项',' digits / term')]),['boundary',t('边界收敛 · |ρ| = 1','Boundary · |ρ| = 1')]],state.fast);
- $('#main').innerHTML='<section class="hero"><div class="wrap intro"><div class="introtext"><div class="eyebrow"><span></span>RECIPROCAL OF PI ATLAS</div><h1>'+heroTitle()+'</h1><p>'+t('按参数族整理的 Ramanujan 型级数，收录公式、收敛比与推导。','An index of Ramanujan-type series, grouped by family, with convergence rates and derivations.')+'</p><div class="stats">'+stat(data.length,t('公式族','families'))+stat(fmt(count),t('具体公式','series'))+stat(Math.max(...orders),t('最高阶数','max. order'))+'</div></div><div class="art"><div id="plot"></div><div class="plotnav"><button id="prevM" aria-label="'+t('减小对称阶数','Decrease symmetry order')+'">'+icon('chevron',16)+'</button><span id="orderLabel"></span><button id="nextM" aria-label="'+t('增加对称阶数','Increase symmetry order')+'">'+icon('chevron',16)+'</button></div></div></div></section>'+
- '<section class="wrap catalog"><div class="toolbar">'+search('find',t('搜索公式、参数、编号或作者','Find a series, parameter, ID or author'),state.q)+'<button id="filters" class="btn" aria-expanded="'+state.filters+'">'+icon('filter',17)+t('筛选','Filter')+'<i></i></button>'+select('sort',[['default',t('默认排序','Default order')],['fast',t('收敛最快','Fastest first')],['slow',t('收敛最慢','Slowest first')],['count',t('条目最多','Most entries')]],state.sort)+'<button class="btn export" id="export">'+icon('download',17)+t('导出数据','Export')+'</button></div>'+
+ const selectSet=select('degree',[['',t('全部权重次数','All degrees')],...[1,2,3,4,5,6,7,8,'5+'].map(n=>[n,t(n+' 次权重','Degree '+n)]),['rational',t('有理函数权重','Rational weights')]],state.degree)+select('order',[['',t('全部超几何阶数','All orders')],...orders.map(n=>[n,n+'F'+(n-1)])],state.order)+select('fast',[['',t('全部收敛速度','All speeds')],...[1,2,4,8,12].map(n=>[n,'≥ '+n+t(' 位 / 项',' digits / term')]),['boundary',t('边界收敛 · |ρ| = 1','Boundary · |ρ| = 1')]],state.fast);
+ $('#main').innerHTML=(sunMode?sunHeading():'<section class="hero"><div class="wrap intro"><div class="introtext"><div class="eyebrow"><span></span>RECIPROCAL OF PI ATLAS</div><h1>'+heroTitle()+'</h1><p>'+t('按参数族整理的 Ramanujan 型级数，收录公式、收敛比与推导。','An index of Ramanujan-type series, grouped by family, with convergence rates and derivations.')+'</p><div class="stats">'+stat(data.length,t('公式族','families'))+stat(fmt(count),t('具体公式','series'))+stat(Math.max(...orders),t('最高阶数','max. order'))+'</div></div><div class="art"><div id="plot"></div><div class="plotnav"><button id="prevM" aria-label="'+t('减小对称阶数','Decrease symmetry order')+'">'+icon('chevron',16)+'</button><span id="orderLabel"></span><button id="nextM" aria-label="'+t('增加对称阶数','Increase symmetry order')+'">'+icon('chevron',16)+'</button></div></div></div></section>')+
+ '<section class="wrap catalog">'+(sunMode?sunFilters():'')+'<div class="toolbar">'+search('find',sunMode?t('输入式号、论文编号或参数','Equation, paper ID or parameter'):t('搜索公式、参数、编号或作者','Find a series, parameter, ID or author'),state.q)+'<button id="filters" class="btn" aria-expanded="'+state.filters+'">'+icon('filter',17)+t('筛选','Filter')+'<i></i></button>'+select('sort',[['default',t('默认排序','Default order')],['fast',t('收敛最快','Fastest first')],['slow',t('收敛最慢','Slowest first')],['count',t('条目最多','Most entries')]],state.sort)+'<button class="btn export" id="export">'+icon('download',17)+t('导出数据','Export')+'</button></div>'+
  '<div id="advanced" '+(state.filters?'':'hidden')+'>'+selectSet+'<button class="bare" data-reset>'+t('清除筛选','Clear filters')+'</button></div><div class="tabrow"><div id="cats"></div><span id="matches" aria-live="polite"></span></div><div id="rows"></div></section>';
- draw();
- $('#prevM').onclick=()=>{state.m=state.m===3?9:state.m-1;draw()};
- $('#nextM').onclick=()=>{state.m=state.m===9?3:state.m+1;draw()};
+ if(sunMode){
+  $('#paper').onchange=e=>{state.paper=e.target.value;table()};
+ }else{
+  draw();
+  $('#prevM').onclick=()=>{state.m=state.m===3?9:state.m-1;draw()};
+  $('#nextM').onclick=()=>{state.m=state.m===9?3:state.m+1;draw()};
+ }
  $('#find').oninput=e=>{state.q=e.target.value;table()};
  $('#filters').onclick=()=>{state.filters=!state.filters;$('#advanced').hidden=!state.filters;$('#filters').setAttribute('aria-expanded',state.filters)};
- $('#export').onclick=()=>exportData(results().map(({f,items,pick})=>({...f,items,pick:pick.id})),'pi-atlas');
+ $('#export').onclick=()=>exportData(results().map(({f,items,pick})=>({...f,items,pick:pick.id})),sunMode?'pi-atlas-sun':'pi-atlas');
  for(const key of ['sort','degree','order','fast'])$('#'+key).onchange=e=>{state[key]=e.target.value;table()};
  table();
 }
 
+
 function motif(f){
- const idx=data.indexOf(f),m=[5,4,7,6,3,8,6,4,5,5,7,6,4,5,6,7][idx%16];
+ const idx=data.findIndex(g=>g.id===f.id),m=[5,4,7,6,3,8,6,4,5,5,7,6,4,5,6,7][idx%16];
  let g='';
  for(let j=0;j<m;j++){
   const deg=360*j/m;
@@ -216,7 +330,7 @@ function fitRows(){
 }
 function table(){
  const out=results(),size=out.reduce((n,r)=>n+r.items.length,0);
- $('#cats').innerHTML=Object.entries(cats()).map(([id,label])=>'<button data-cat="'+id+'" aria-pressed="'+(id===state.cat)+'">'+label+'<span>'+data.filter(f=>catMatch(f,id)).length+'</span></button>').join('');
+ $('#cats').innerHTML=Object.entries(cats()).map(([id,label])=>'<button data-cat="'+id+'" aria-pressed="'+(id===state.cat)+'">'+label+'<span>'+catalogue().filter(f=>catMatch(f,id)).length+'</span></button>').join('');
  $('#matches').textContent=t(out.length+' 族 · '+fmt(size)+' 条',out.length+' families · '+fmt(size)+' series');
  $('#export').disabled=!size;
  const nf=['degree','order','fast'].reduce((n,k)=>n+!!state[k],0);
@@ -225,8 +339,8 @@ function table(){
  if(!size){$('#rows').innerHTML='<div class="empty">'+icon('search',28)+'<h3>'+t('没有匹配的公式','No matching series')+'</h3>'+reset+'</div>';return}
  let rows='<div class="grid labels"><div>'+t('公式族','Family')+'</div><div>'+t('代表公式 / 参数','Series / parameters')+'</div><div>'+t('收敛因子','Rate')+' '+math('|\\rho|')+'</div><div>'+t('条目','Entries')+'</div><div></div></div>';
  for(const {f,items,pick:r} of out){
-  const name=f.id+' <span>·</span> '+cats()[f.cat],digits=speed(r);
-  rows+='<a class="grid row" href="#f/'+f.id+'/'+r.id+'" aria-label="'+title(f)+' · '+r.id+'"><div class="name">'+motif(f)+'<div><b>'+title(f)+'</b><small>'+name+'</small></div></div>'+
+  const name=f.id+' <span>·</span> '+cats()[f.cat]+'<span class="mobile-count"> · '+items.length+'</span>',digits=speed(r);
+  rows+='<a class="grid row" href="'+entryURL(f,r)+'" aria-label="'+title(f)+' · '+r.id+'"><div class="name">'+motif(f)+'<div><b>'+title(f)+'</b><small>'+name+'</small></div></div>'+
    series(f,r,true)+
    '<div class="rho" title="'+esc('|ρ| ≈ '+r.rho.toPrecision(8)+' · '+digits.toPrecision(6)+t(' 位 / 项',' digits per term'))+'"><span>'+rate(r,5)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.max(2,100*Math.log1p(digits)/Math.log(30)))+'%"></i></div></div><div class="num">'+items.length+'</div><div class="go">'+icon('arrow',19)+'</div></a>';
  }
@@ -246,15 +360,18 @@ async function copy(text){
  }
  notify(t('已复制到剪贴板','Copied to clipboard'));
 }
-let selected='',inside='',backY=0;
+let selected='',inside='',groupLimited=false;
 function choose(f,r){
  selected=r.id;
  const origin=r.source||f.source;
- const basic=[['ID',r.id],[t('收敛因子','Rate')+' '+math('|\\rho|'),detailRate(r)],[t('渐近位数 / 项','Digits / term'),fixed(speed(r),7)],[t('权重次数','Degree'),r.degree]];
+ const basic=[['ID',r.id],[t('收敛因子','Rate')+' '+math('|\\rho|'),detailRate(r)],[t('渐近位数 / 项','Digits / term'),fixed(speed(r),7)],[r.denDegree?t('权重次数 · 分子 / 分母','Degree · num / den'):r.sun?.kind==='harmonic'?t('多项式次数','Polynomial degree'):t('权重次数','Degree'),r.denDegree?r.degree+' / '+r.denDegree:r.degree]];
  if(r.order)basic.push([t('超几何阶数','Order'),r.order]);
  const info=basic.map(([a,b])=>'<div><small>'+a+'</small><span>'+b+'</span></div>').join('');
  const sources=[origin,...(f.id==='SC'&&r.id!=='SC11'?['ten_corner_series_zh']:[]),...(origin==='cycles_3_6_zh'?['cycles_3_6_proof_zh']:[]),...(f.id==='DCU'?['circle_hour_families_zh']:[])];
  const lab=key=>key==='ten_corner_series_zh'?t('十条公式表','Table of ten series'):key==='cycles_3_6_proof_zh'?t('推导','Derivation'):key==='circle_hour_families_zh'?t('参数通式','Parameter formulas'):key==='two_angle_one_over_pi_results_zh'||key==='cycles_3_6_zh'?t('原始公式表','Source table'):t('推导笔记','Derivation notes');
+ if(r.sun?.proof&&origin!==r.sun.proof)sources.push(r.sun.proof);
+ if(r.sun?.more)sources.push(r.sun.more);
+ const label=key=>key==='sun_primed_S_list_zh'?t('权重表','Weights'):key==='sun_old_super_catalan_zh'?t('两种写法','Two forms'):key==='sun_pairing_I_V_zh'?t('配平方证明','Square completion'):key==='sun_I1_seven_zh'?t('七次配方','Degree seven'):key===r.sun?.proof&&key!==origin?t('文献对应与证明','Source and proof'):lab(key);
  const heading=r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
  let panels=defs(f,r).map(s=>block(s)).join('');
  if(r.P&&r.order>9)panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+r.P.split(',').map((v,i)=>'<div>'+math('p_{'+i+'}')+'<code>'+esc(v)+'</code></div>').join('')+'</div></details>';
@@ -265,13 +382,13 @@ function choose(f,r){
  const ruleTitle=f.id==='SVI'?t('五个参数族与勒让德边界公式','Five parameter families and the Legendre boundary formula'):t('三个连续参数通式','Three parameter identities');
  const ruleLinks=f.id==='SVI'?'<div class="sources">'+ext(notes+'sun_vi_rational_zh.md',t('三次权重通式','Cubic weights'))+ext(notes+'sun_vi_rational_weights.txt',t('五族系数表','Coefficient table'))+ext(notes+'sun_vi_telescoping_zh.md',t('相邻项消元','Eliminating adjacent terms'))+'</div>':'';
  const rules=f.rules?'<details id="rules"><summary>'+ruleTitle+'</summary>'+f.rules.map(v=>'<h4>'+esc(v.id)+'</h4>'+v.defs.map(s=>block(s)).join('')+block(v.eq)).join('')+ruleLinks+'</details>':'';
- const related=r.related?'<a href="#f/'+esc(r.related)+'">'+t('对应公式 ','Related series ')+esc(r.related.split('/')[1])+icon('arrow',15)+'</a>':'';
+ const related=r.related?'<a href="'+(sunMode&&sunRecords.some(z=>z.id===r.related.split('/')[1])?'#sun/':'#f/')+esc(r.related)+'">'+t('对应公式 ','Related series ')+esc(r.related.split('/')[1])+icon('arrow',15)+'</a>':'';
  const aliasSearch=filterTokens(state.q);
  const coef=r.order>9&&r.P?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
- $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(notes+origin+'.md',t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+
+ $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(r.sun?.url||notes+origin+'.md',r.sun?t('原文','Paper'):t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+provenance(f,r)+
  (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+(r.order>6?'<p class="caption">'+t('参数按重数取积。','Products count each parameter with its multiplicity.')+'</p>':'')+panels+'</section>':'')+aliases+rules+shared+
  '<details><summary>LaTeX</summary><pre>'+esc(exact)+'</pre></details>'+
- '<div class="sources">'+icon('book',18)+sources.map(v=>ext(notes+v+'.md',lab(v))).join('')+related+'</div>'+
+ '<div class="sources">'+icon('book',18)+[...new Set(sources)].map(v=>ext(notes+v+'.md',label(v))).join('')+related+'</div>'+
  '<p class="caption">'+t('长公式可横向滚动。收敛因子按通项绝对值的根值上极限计算。','Scroll long equations sideways. The rate is the root limsup of the absolute summands. Source notes are in Chinese.')+'</p>';
  if(f.rules?.some(v=>aliasSearch.includes(v.id.toLowerCase())))$('#rules').open=true;
  $('#copy').onclick=()=>copy(exact);
@@ -282,23 +399,42 @@ function centerEntry(){
  const el=$('#list [aria-current]');
  if(el)$('#list').scrollTop=el.offsetTop-Math.max(10,($('#list').clientHeight-el.offsetHeight)/2);
 }
-function sidebar(f){
+function sidebar(f,items){
  const tokens=filterTokens(inside);
- let subset=f.items.filter(r=>tokens.every(k=>recMatch(r,k)));
+ const matchesPaper=citationFilter(tokens);
+ const subset=items.filter(r=>matchesPaper(r)&&tokens.every(k=>recMatch(r,k)));
  if(state.sort==='fast'||state.sort==='slow')subset.sort((a,b)=>(state.sort==='fast'?1:-1)*(a.rho-b.rho));
  $('#subcount').textContent=fmt(subset.length)+' / '+fmt(f.items.length);
- $('#list').innerHTML=subset.length?subset.map(r=>'<a href="#f/'+f.id+'/'+r.id+'" '+(selected===r.id?'aria-current="true"':'')+'><strong>'+r.id+'</strong><span>'+rate(r,4)+'</span></a>').join(''):'<button class="bare" id="resetIn">'+t('清空族内搜索','Reset family search')+'</button>';
+ $('#list').innerHTML=subset.length?subset.map(r=>'<a href="'+entryURL(f,r)+'" '+(selected===r.id?'aria-current="true"':'')+'><strong>'+r.id+'</strong><span>'+rate(r,4)+'</span></a>').join(''):'<button class="bare" id="resetIn">'+t('清空族内搜索','Reset family search')+'</button>';
  centerEntry();
  document.fonts.ready.then(centerEntry);
+ return subset;
 }
 function detail(f,r,same){
- if(!same)inside='';
- $('#main').innerHTML='<article class="wrap detail"><a class="back" href="#atlas">'+icon('arrow',17)+t('返回图谱','Back to atlas')+'</a><div class="familyHead">'+motif(f)+'<div><span class="eyebrow">'+f.id+'　/　'+cats()[f.cat]+'</span><h1>'+title(f)+'</h1></div><button id="familyDL" class="btn">'+icon('download',17)+t('导出本族','Export family')+'</button></div>'+
- '<div class="split"><aside><div class="subhead"><b>'+t('族内公式','Entries')+'</b><span id="subcount"></span></div>'+search('inside',t('编号、参数或系数','ID or parameter'),inside)+'<div class="subhead tiny"><span>'+t('编号','ID')+'</span><span>'+math('|\\rho|')+'</span></div><div id="list"></div></aside><div id="focus"></div></div></article>';
- choose(f,r);sidebar(f);fitRows();
- $('#inside').oninput=e=>{inside=e.target.value;sidebar(f)};
- $('#familyDL').onclick=()=>exportData([f],'pi-atlas-'+f.id);
+ // Keep paper and status filters available when a result opens a large family.
+ const matches=sunMode?results().find(g=>g.f.id===f.id)?.items:null;
+ const partial=matches?.length>0&&matches.length<f.items.length;
+ if(!same){
+  inside='';
+  groupLimited=partial&&(matches.length>1||!exactIds.has(norm(state.q)));
+ }
+ if(!partial||!matches.includes(r))groupLimited=false;
+ const limit=partial?'<label class="group-limit"><input type="checkbox" id="groupOnly"'+(groupLimited?' checked':'')+'>'+t('只看筛选结果','Show matches only')+' · '+matches.length+'</label>':'';
+ $('#main').innerHTML='<article class="wrap detail"><a class="back" href="'+collectionURL()+'">'+icon('arrow',17)+(sunMode?t('返回孙智伟专题','Back to Sun’s series'):t('返回图谱','Back to atlas'))+'</a><div class="familyHead">'+motif(f)+'<div><span class="eyebrow">'+f.id+'　/　'+cats()[f.cat]+'</span><h1>'+title(f)+'</h1></div><button id="familyDL" class="btn">'+icon('download',17)+(sunMode?t('导出本组','Export group'):t('导出本族','Export family'))+'</button></div>'+
+ '<div class="split"><aside><div class="subhead"><b>'+(sunMode?t('专题内同族','In this collection'):t('族内公式','Entries'))+'</b><span id="subcount"></span></div>'+search('inside',t('编号、参数或系数','ID or parameter'),inside)+limit+'<div class="subhead tiny"><span>'+t('编号','ID')+'</span><span>'+math('|\\rho|')+'</span></div><div id="list"></div></aside><div id="focus"></div></div></article>';
+ const download=$('#familyDL');
+ function refreshList(){
+  const shown=sidebar(f,groupLimited?matches:f.items);
+  const limited=sunMode&&shown.length<f.items.length;
+  download.disabled=limited&&!shown.length;
+  if(sunMode)download.innerHTML=icon('download',17)+(limited?t('导出所示','Export shown'):t('导出本组','Export group'));
+  download.onclick=()=>exportData([limited?{...f,items:shown,pick:shown[0]?.id}:f],(sunMode?'pi-atlas-sun-':'pi-atlas-')+f.id);
+ }
+ choose(f,r);refreshList();fitRows();
+ $('#inside').oninput=e=>{inside=e.target.value;refreshList()};
+ if(partial)$('#groupOnly').onchange=e=>{groupLimited=e.target.checked;refreshList()};
 }
+
 
 function article(mode){
  const isAbout=mode==='about';
@@ -313,6 +449,7 @@ function article(mode){
   h('收录范围','Scope')+
   para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
   para('三项式部分包括孙智伟的原式及配平方得到的其他取值。可用 5.4、6.3、7.11、8.1 或 9.2 等原文式号检索。Franel 数与 gₙ 的对应公式可从详情页互相跳转。相同通项只计一次，通式另列在族内。收录顺序与文献优先权无关。','The trinomial families include series from Zhi-Wei Sun’s lists and further evaluations obtained by completing squares. Search by an original equation number such as 5.4, 6.3, 7.11, 8.1 or 9.2. Links connect the corresponding Franel and gₙ series. A repeated summand counts once. General identities appear inside their families. Inclusion makes no claim of priority.')+
+  para('<a href="#sun">孙智伟专题</a>把主表、预印本旧版和补充式汇在一起。每条都列出对应文献与式号，校正和同核替代式有单独标记。有理函数权重按分子和分母分别列出次数。','The <a href="#sun">Zhi-Wei Sun collection</a> groups the main list, historical versions and supplements. Entries link to the paper and equation and flag corrections and replacements. For rational weights we give both numerator and denominator degrees.')+
   h('怎样读表','Reading the index')+para('目录和族内列表用小数显示收敛因子。收敛因子为有理数时，详情页同时给出精确值和小数。默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','The index and family lists show decimal rates. For rational rates the entry also gives the exact value. Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
   block('|\\rho|=\\limsup_{n\\to\\infty}|u_n|^{1/n},\\qquad d=-\\log_{10}|\\rho|')+
   para('收敛因子为 1 的条目有普通收敛的证明。此时每项增加的渐近位数为零，可用“边界收敛”筛选。','Entries with a rate of 1 have proofs of ordinary convergence. Their asymptotic gain in digits per term is zero. Use the boundary filter to find them.')+
@@ -344,24 +481,35 @@ function article(mode){
  $('#main').innerHTML='<article class="wrap prose">'+homeLink+'<div class="eyebrow"><span></span>'+(isAbout?'PI ATLAS':'METHODS')+'</div><h1>'+name+'</h1>'+body+'</article>';
 }
 let last='',page='';
+const scrollPositions={atlas:0,sun:0};
 function route(keep=false){
- const [mode,key,id]=location.hash.slice(1).split('/'), f=data.find(g=>g.id===key);
- const same=last===key&&!!key;
+ const [mode,key,id]=location.hash.slice(1).split('/');
  const y=scrollY;
- if(page==='atlas'&&!keep)backY=y;
- const section=(mode==='about'||mode==='methods')?mode:'atlas';
+ if((page==='atlas'||page==='sun')&&!keep)scrollPositions[page]=y;
+ sunMode=mode==='sun';
+ state=sunMode?sunState:atlasState;
+ const f=catalogue().find(g=>g.id===key);
+ const section=(mode==='about'||mode==='methods')?mode:sunMode?'sun':'atlas';
+ const same=last===section+'/'+key&&!!key;
  shell(section);
- if(mode==='f'&&f){
+ if((mode==='f'||sunMode)&&f){
   detail(f,byId(f,id)||byId(f,f.pick),same);
   page='detail';
- }else if(section==='atlas'){home();page=section}else{article(section);page=section}
- last=key||'';
- window.scrollTo(0,keep?y:page==='atlas'?backY:0);
+ }else if(section==='atlas'||section==='sun'){home();page=section}
+ else{article(section);page=section}
+ last=section+'/'+(key||'');
+ window.scrollTo(0,keep?y:scrollPositions[page]||0);
 }
 document.addEventListener('click',e=>{
+ const scope=e.target.closest('[data-section]');
+ if(scope){
+  state.section=scope.dataset.section;
+  for(const el of $$('[data-section]'))el.setAttribute('aria-pressed',String(el===scope));
+  table();return;
+ }
  const cat=e.target.closest('[data-cat]');if(cat){state.cat=cat.dataset.cat;table();return}
  if(e.target.closest('[data-reset]')){
-  Object.assign(state,{q:'',cat:'all',degree:'',order:'',fast:'',sort:'default'});home();$('#find').focus({preventScroll:true});return;
+  Object.assign(state,defaults(),{m:state.m,filters:state.filters});home();$('#find').focus({preventScroll:true});return;
  }
  if(e.target.closest('#resetIn')){$('#inside').value='';$('#inside').dispatchEvent(new Event('input'))}
 });
@@ -369,7 +517,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input,textarea,select')){
   const el=$('input[type=search]');if(el){e.preventDefault();el.focus();el.select()}
  }
- if(e.key==='Escape'&&page==='detail'&&!e.target.closest('input'))location.hash='atlas';
+ if(e.key==='Escape'&&page==='detail'&&!e.target.closest('input'))location.hash=collectionURL();
 });
 window.addEventListener('hashchange',()=>route());
 let pending;
