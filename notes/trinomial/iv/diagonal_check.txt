@@ -1,0 +1,15 @@
+N73  rho=5.6364192329906e-10  digits=9.2489967  terms=17  degree=8  map=73 verified
+N85  rho=6.7501203271207e-11  digits=10.1706885  terms=16  degree=8  map=85 verified
+N93  rho=1.7810286362038e-11  digits=10.7493291  terms=15  degree=8  map=93 verified
+N97  rho=9.3474094808338e-12  digits=11.0293087  terms=14  degree=8  map=97 verified
+N133  rho=4.715027846064e-14  digits=13.3265157  terms=12  degree=8  map=133 verified
+N177  rho=1.8046507994519e-16  digits=15.7436068  terms=10  degree=8  map=177 verified
+N193  rho=2.8426139895844e-17  digits=16.5462821  terms=10  degree=8  map=193 verified
+N253  rho=5.0875130484558e-20  digits=19.2934945  terms=8  degree=8  map=253 verified
+P35  rho=9.8412077750929e-10  digits=9.0069516  terms=17  degree=8  map=35 verified
+P39  rho=2.2824132322358e-10  digits=9.6416057  terms=16  degree=8  map=39 verified
+P41  rho=1.1305417571899e-10  digits=9.9467134  terms=16  degree=8  map=41 verified
+P51  rho=4.2531846900364e-12  digits=11.3712858  terms=14  degree=8  map=51 verified
+P65  rho=7.1114158104176e-14  digits=13.1480439  terms=12  degree=8  map=65 verified
+P71  rho=1.4119499394341e-14  digits=13.8501807  terms=12  degree=8  map=71 verified
+P95  rho=3.9958556203425e-17  digits=16.3983902  terms=10  degree=8  map=95 verified

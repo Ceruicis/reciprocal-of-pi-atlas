@@ -2,7 +2,7 @@
 
 [打开图谱 · Browse Pi Atlas](https://ceruicis.github.io/reciprocal-of-pi-atlas/) · [推导与脚本](notes/) · [孙智伟专题](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun) · [基础数据](atlas.js) · [专题数据](sun.js)
 
-这里按参数族或共同构造整理 **71 组、1,733 条** 关于 $1/\pi$ 的级数。同族特例共用一个入口，可以按编号、参数、权重次数、超几何阶数和收敛速度检索。打开条目可以复制 LaTeX、复制固定链接或导出 JSON。
+这里按参数族或共同构造整理 **71 组、1,773 条** 关于 $1/\pi$ 的级数。同族特例共用一个入口，可以按编号、参数、权重次数、超几何阶数和收敛速度检索。打开条目可以复制 LaTeX、复制固定链接或导出 JSON。
 
 A bilingual, searchable index of series for $1/\pi$. Each family has a single entry in the index. Its detail view lists individual specializations, exact formulas, and links to the mathematical notes in Chinese.
 
@@ -45,11 +45,19 @@ The collection includes Sun’s conjectures, earlier versions, dual evaluations 
 
 ## 三项式级数 · Trinomial series
 
-[IV 型的 18 条几何收敛级数](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/ivg) · [配平方证明与换元表](notes/iv_geometric_zh.md) · [核验程序](notes/iv_geometric_verify.py)
+[查看本批 47 个三项式公式](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/ivv) · [既有的 18 条 IVG 级数](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/ivg) · [IVG 配平方证明与换元表](notes/iv_geometric_zh.md)
 
-IV 型共 62 条，其中 44 条收入孙智伟专题。另 18 条以 IVG 编号，均含 $\binom{2n}{n}^2T_{2n}(b,c)$ 和一次权重。前八条直接配平方，后十条从已有起始式换元得到。最快的 [IVG01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SIV/IVG01) 收敛因子为 $1/(5^2\cdot53^2)$，每项约增加 4.85 位十进制精度。
+本批取 $T_m(b,c)=[x^m](x^2+bx+c)^m$，级数的权重和底数写成 $(A+Bn)/M^n$。每条的 $b,c,M,A,B$ 都是有理数或同一个实二次域中的数。右端为 $C/\pi$，部分 $C$ 是四次代数数，详情页标明了次数。原式与齐次缩放共用一个编号。
 
-Search for IVG to isolate the 18 geometrically convergent series. For the ten quadratic transformations the links run both ways, for example [IV6](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SIV/IV6) and [IVG09](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SIV/IVG09).
+| 编号 | 核 | 公式数 | 新增条目 | 证明和核验 |
+|---|---|---:|---:|---|
+| [IVQ](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/ivq) | $\binom{2n}{n}^2T_{2n}(b,c)$ | 12 | 12 | [二次参数表](notes/trinomial/iv/proof.md) · [程序](notes/trinomial/iv/verify.py) |
+| [IVD](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/ivd) | $\binom{2n}{n}^2T_{2n}(2,1)$ | 15 | 8 | [对角特例](notes/trinomial/iv/diagonal.md) · [程序](notes/trinomial/iv/diagonal.py) |
+| [VG](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/vg) | $\binom{2n}{n}\binom{3n}{n}T_{3n}(b,c)$ | 20 | 20 | [公式](notes/trinomial/v/README.md) · [配平方证明](notes/trinomial/v/proof.md) · [程序](notes/trinomial/v/verify.py) |
+
+SIV 族共 82 条，SV 族共 25 条。对角情形有 $T_{2n}(2,1)=\binom{4n}{2n}$，其中七条沿用 K4 族原编号。例如 [IVD01 与 ZW489](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/K4/ZW489) 共用一页，两种写法均可复制。前一批 IVG 中的十个换元式也保留了与起始式的双向链接。
+
+Search for IVV to see all 47 evaluations. Seven diagonal cases share K4 entries, which include the alternative trinomial formula in the JSON export. The other 40 have individual entries in SIV or SV.
 
 下表另列 8 组，共 144 条。点击编号进入相应的公式族，也可以在图谱中搜索原文式号，例如 `5.24`、`7.11` 或 `9.1`。另有五条 $w_n$ 级数从 [WN06](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN06) 排到 [WN10](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/WN/WN10)。
 
@@ -109,10 +117,13 @@ node tests/check.cjs
 python tests/check_sums.py
 python tests/check_trinomials.py
 python notes/iv_geometric_verify.py
+python notes/trinomial/iv/verify.py
+python notes/trinomial/iv/diagonal.py
+python notes/trinomial/v/verify.py
 python tests/check_sun.py
 python tests/check_square.py
 python notes/ten_corner_series.py --sum
 python notes/sun_vii7_square.py
 ```
 
-The structural test checks IDs, representative entries, notation, parameter counts, prime decompositions, source links and rendering. The first numerical test sums all 960 DC and HO entries. The trinomial test reads the TeX of the 127 original entries in eight families and all 18 IVG formulas, then recomputes the sums by recurrence. It uses the Shanks transformation for the three original boundary cases. The IVG script checks the rational maps, the transformations and the interval bounds. The Sun check compares the new formulas with the reference tables, checks the 126 linked IDs and 494 rates, and evaluates all 28 additional sums. See [the interval verification](notes/sun_public_1pi_intervals_zh.md) for the first 466 values, including ZW056. The square-completion check compares all 76 records with the certificates and runs interval summation with a tail bound. The final scripts check the ten corner identities and the VII7 construction.
+The structural test checks IDs, representative entries, notation, parameter counts, prime decompositions, source links and rendering. The first numerical test sums all 960 DC and HO entries. The trinomial test reads the TeX of the 127 original entries in eight families, all 18 IVG formulas and all 47 IVQ, IVD and VG formulas, then recomputes the sums by recurrence. It uses the Shanks transformation for the three original boundary cases. The IV and V scripts check the rational maps, the transformations and the interval bounds. The Sun check compares the new formulas with the reference tables, checks the 126 linked IDs and 494 rates, and evaluates all 28 additional sums. See [the interval verification](notes/sun_public_1pi_intervals_zh.md) for the first 466 values, including ZW056. The square-completion check compares all 76 records with the certificates and runs interval summation with a tail bound. The final scripts check the ten corner identities and the VII7 construction.

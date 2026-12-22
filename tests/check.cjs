@@ -73,7 +73,7 @@ for(const f of families){
   test(eq,r.id);
   if(r.blocks)checkBlocks(r);
   const parts=notation.formulaParts(f,r,true);
-  if((f.splitFactors||r.sun)&&r.eq){
+  if((f.splitFactors||r.sun||r.pairing)&&r.eq){
    assert.equal(eq,r.eq.replaceAll('\n',''),r.id);
    assert(parts.length<=4&&parts.every(s=>s.length>0),r.id);
   }
@@ -128,14 +128,14 @@ for(const [id,r] of records){
 }
 assert.deepEqual(boundary.sort(),['GT01','VI-L','WN-R','ZW056']);
 const sun=[...records.values()].filter(r=>r.sun);
-assert.equal(records.size,1733);
+assert.equal(records.size,1773);
 const iv=families.find(f=>f.id==='SIV').items;
 const ivg=iv.filter(r=>r.ivg);
-assert.equal(iv.length,62);
+assert.equal(iv.length,82);
 assert.equal(ivg.length,18);
 assert.equal(ivg.filter(r=>r.related).length,10);
 assert.equal(ivg.filter(r=>r.absRate).length,7);
-const kernels=new Set(iv.filter(r=>!r.ivg).map(ivKernel));
+const kernels=new Set(iv.filter(r=>!r.ivg&&!r.pairing).map(ivKernel));
 function ivKernel(r){
  const [,b,c]=r.eq.match(/T_\{2n\}\((\d+),(-?\d+)\)/);
  return Number(b)**2/Number(c);
@@ -149,6 +149,37 @@ for(const [i,r] of ivg.entries()){
  assert.equal(r.ivg.d,i<8?1:2);
  if(i>=8)assert(records.get(r.related)?.sun,r.id);
  else assert(!r.related,r.id);
+}
+const sv=families.find(f=>f.id==='SV').items;
+assert.equal(sv.length,25);
+const paired=[...iv,...sv].filter(r=>r.pairing);
+assert.equal(paired.length,40);
+const diagonal=[...records.values()].filter(r=>r.trinomial);
+assert.equal(diagonal.length,7);
+const ivFamily=families.find(f=>f.id==='SIV');
+for(const r of diagonal){
+ const v=r.trinomial;
+ assert.equal(records.get('K4/'+r.id),r);
+ assert(!ids.has(v.id)&&r.sun&&v.pairing.diagonal,v.id);
+ assert(Math.abs(v.rho/r.rho-1)<1e-13,v.id);
+ const parts=notation.formulaParts(ivFamily,v);
+ assert.equal(parts.join(''),v.eq.replaceAll('\n',''),v.id);
+ for(const part of [...parts,parts.join(''),...notation.defs(ivFamily,v)])test(part,v.id);
+ sources.add(v.source);
+ paired.push(v);
+}
+for(const [prefix,size] of [['IVQ',12],['IVD',15],['VG',20]]){
+ const group=paired.filter(r=>r.id.startsWith(prefix));
+ assert.equal(group.length,size);
+ assert.equal(new Set(group.map(r=>r.id)).size,size);
+ for(const r of group){
+  const p=r.pairing;
+  assert(r.rho>0&&r.rho<1&&r.degree===1&&!r.sun,r.id);
+  assert([1,2].includes(p.d)&&[2,4].includes(p.rhsDegree),r.id);
+  assert.equal(!!p.diagonal,prefix==='IVD');
+  assert(p.minus>0&&(p.diagonal||p.plus>0),r.id);
+  assert(r.eq.includes(prefix==='VG'?'T_{3n}':'T_{2n}'),r.id);
+ }
 }
 assert.equal(families.length,71);
 const square=[...records.values()].filter(r=>r.square);

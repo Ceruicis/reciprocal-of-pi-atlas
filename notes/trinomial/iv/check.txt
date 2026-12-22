@@ -1,0 +1,24 @@
+N=83: rho=1.1350970681163e-09, digits=8.9449670, 18 terms, relative error < 1e-150
+N=77: rho=2.6838388934027e-09, digits=8.5712436, 19 terms, relative error < 1e-150
+N=73: rho=4.8535146663681e-09, digits=8.3139437, 20 terms, relative error < 1e-150
+N=55: rho=8.7607115823324e-08, digits=7.0574606, 23 terms, relative error < 1e-150
+N=47: rho=3.6908404423875e-07, digits=6.4328747, 25 terms, relative error < 1e-150
+N=43: rho=7.9334726320109e-07, digits=6.1005367, 27 terms, relative error < 1e-150
+N=35: rho=4.1156184511975e-06, digits=5.3855649, 30 terms, relative error < 1e-150
+N=119: rho=4.0839080835645e-08, digits=7.3889240, 22 terms, relative error < 1e-150
+N=115: rho=5.7112520684915e-08, digits=7.2432687, 23 terms, relative error < 1e-150
+N=91: rho=4.8946438167773e-07, digits=6.3102789, 26 terms, relative error < 1e-150
+N=71: rho=3.6867911877281e-06, digits=5.4333515, 30 terms, relative error < 1e-150
+N=101: rho=1.1803608280069e-05, digits=4.9279852, 33 terms, relative error < 1e-150
+exact maps verified: 3 83
+exact maps verified: 3 77
+exact maps verified: 3 73
+exact maps verified: 3 55
+exact maps verified: 3 47
+exact maps verified: 3 43
+exact maps verified: 3 35
+exact maps verified: 3 119
+exact maps verified: 3 115
+exact maps verified: 3 91
+exact maps verified: 3 71
+exact maps verified: 5 101

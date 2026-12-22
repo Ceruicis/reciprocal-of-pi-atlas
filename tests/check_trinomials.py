@@ -1,4 +1,4 @@
-"""Numerical regression for the eight trinomial families and the IVG series. Requires mpmath.
+"""Numerical regression for eight trinomial families and the IV/V batches. Requires mpmath.
 
 Read the displayed TeX, including coefficient lists and isolating intervals.
 These numerical tests supplement the symbolic checks in notes/.
@@ -37,6 +37,7 @@ kernels = {
     "g_n": apery(10, 3, -9),
     r"\beta_n": apery(11, 3, 1),
     "w_n": apery(9, 3, -27),
+    "K_n": sequence(lambda n, u, v: (3*n+1)*(3*n+2)*(3*n+3)*u // ((n+1)*(2*n+1)*(2*n+2))),
     "J_n": sequence(lambda n, u, v: (4*n+2)*u // (n+1)),
 }
 
@@ -48,9 +49,9 @@ def trinomial(b, c):
 
 def expression(tex):
     """Parse the small arithmetic vocabulary of these rows into a function of the parameters."""
-    src = tex.replace(r"\binom{2n}{n}", "J_n").replace("P(n)", "p").replace(r"\cdot", "*")
+    src = tex.replace(r"\binom{2n}{n}", "J_n").replace(r"\binom{3n}{n}", "K_n").replace("P(n)", "p").replace(r"\cdot", "*")
     src = re.sub(r"\\(?:left|right|big)", "", src).replace("[", "(").replace("]", ")")
-    tokens = re.findall(r"[UR]_\{n-1\}|T_\{2n\}|\\beta_n|[PZfgwURTJ]_n|\\[a-z]+|\d+(?:\.\d+)?|\S", src)
+    tokens = re.findall(r"[UR]_\{n-1\}|T_\{[23]n\}|\\beta_n|[PZfgwURTJK]_n|\\[a-z]+|\d+(?:\.\d+)?|\S", src)
     tokens.append("")
 
     def pop(expected=None):
@@ -73,7 +74,7 @@ def expression(tex):
         if key == r"\sqrt":
             a = atom()
             return lambda e: mp.sqrt(a(e))
-        if key in ("T_n", "T_{2n}", "P_n"):
+        if key in ("T_n", "T_{2n}", "T_{3n}", "P_n"):
             pop("(")
             b = add()
             if key == "P_n":
@@ -82,7 +83,7 @@ def expression(tex):
                 pop(",")
                 c = add()
             pop(")")
-            index = 2 if key == "T_{2n}" else 1
+            index = 3 if key == "T_{3n}" else 2 if key == "T_{2n}" else 1
             return lambda e: trinomial(b(e), c(e))(index*e["n"])
         if key in kernels:
             return lambda e: kernels[key](e["n"])
@@ -192,6 +193,12 @@ if __name__ == "__main__":
     ivg = [r for f in data if f["id"] == "SIV" for r in f["items"] if "ivg" in r]
     assert len(ivg) == 18
     rows.extend(ivg)
+    pairs = [r for f in data for r in f["items"] if "pairing" in r]
+    sun = (Path(__file__).resolve().parents[1] / "sun.js").read_text(encoding="utf8")
+    records = json.loads(sun.split("=", 1)[1].strip().removesuffix(";"))["records"]
+    alternatives = [r["entry"]["trinomial"] for r in records if "trinomial" in r.get("entry", {})]
+    assert len(pairs) == 40 and len(alternatives) == 7
+    rows.extend(pairs + alternatives)
     for boundary in (False, True):
         errors = [check(r) for r in rows if bool(r.get("boundary")) == boundary]
         print(len(errors), "boundary" if boundary else "direct", "checks. Largest relative residual",

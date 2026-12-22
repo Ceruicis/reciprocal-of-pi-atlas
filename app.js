@@ -86,7 +86,24 @@ function squareInfo(r){
  const link=ext(notes+'square/README.md#'+s.code.toLowerCase(),t('公式索引','Formula index'));
  return '<div class="provenance"><div><span class="pubtag">'+label+'</span>'+detail+parent+link+'</div></div>';
 }
+const trinomialGroups=['ivg','ivq','ivd','vg','ivv'];
+function pairingHeading(r){
+ const degree=(r.pairing||r.ivg).d;
+ return esc(r.id)+' · '+(degree===2?t('二次无理参数','Quadratic parameters'):t('有理参数','Rational parameters'));
+}
+function pairingInfo(r){
+ const {plus,minus,diagonal,rhsDegree,code}=r.pairing;
+ const group=diagonal?'ivd':r.id.startsWith('VG')?'vg':'ivq';
+ const label=diagonal?t('对角特例','Diagonal case'):t('直接配平方','Direct square completion');
+ const maps=diagonal?'N='+minus:'N_+='+plus+',\\quad N_-='+minus;
+ const rhs=rhsDegree===4?t('右端系数为四次代数数','RHS coefficient of degree four'):t('右端系数为二次无理数','Quadratic RHS coefficient');
+ return '<div class="provenance"><div><span class="pubtag">'+label+'</span>'+
+  (code?'<span class="code">'+esc(code)+'</span>':'')+
+  '<span>'+math(maps)+'</span><span>'+rhs+'</span>'+
+  '<a href="#atlas/'+group+'">'+t('查看本组','View group')+' · '+group.toUpperCase()+'</a></div></div>';
+}
 function provenance(f,r){
+ if(r.pairing)return pairingInfo(r);
  if(r.square)return squareInfo(r);
  if(r.ivg){
   const {plus,minus}=r.ivg;
@@ -145,6 +162,7 @@ for(const f of data){
  familySearch.set(f.id,norm([f.zh,f.en,f.id,f.terms,f.formula,...f.defs,...(f.rules||[]).map(r=>r.id)].join(' ')));
  for(const r of f.items){
   exactIds.set(norm(r.id),r.id);
+  if(r.trinomial)exactIds.set(norm(r.trinomial.id),r.id);
   const s=r.sun;
   if(s){
    exactIds.set(norm(s.code),r.id);
@@ -160,12 +178,16 @@ for(const f of data){
   const publication=s?[s.ref,s.loc,s.also?.ref,s.also?.loc,s.code,s.kind,'Sun Zhi-Wei 孙智伟',
     s.kind==='dual'?'对偶 conjugate':s.kind==='replacement'?'替代':s.kind==='corollary'?'推论':'',
     s.correction&&s.kind!=='replacement'?'校正 勘误 correction corrected':'',s.kernel?'卷积'+s.kernel+' type'+s.kernel:''].join(' '):'';
-  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.terms,r.boundary?'边界收敛 boundary':'',r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.P1,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10),publication,r.denDegree?'有理权重 rational weight':''].join(' | ')));
+  const alt=r.trinomial;
+  recordSearch.set(r,norm([r.id,alt?.id,alt?.terms,alt?.eq,alt?.defs.join(' '),r.aliases?.join(' '),label,tag,r.name,r.terms,r.boundary?'边界收敛 boundary':'',r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.P1,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10),publication,r.denDegree?'有理权重 rational weight':''].join(' | ')));
  }
 }
 const filterTokens=q=>q.trim().split(/\s+/).map(norm).map(v=>v.replace(/^\((\d+\.\d+)\)$/,'$1')).filter(Boolean);
 function recMatch(r,token){
  if(exactIds.has(token))return r.id===exactIds.get(token);
+ if(token==='ivv')return !!(r.pairing||r.trinomial);
+ if(trinomialGroups.includes(token))return (r.trinomial||r).id.toLowerCase().startsWith(token);
+ if((r.trinomial||r).pairing?.code?.toLowerCase()===token)return true;
  if(r.square&&token===r.square.code.slice(2).toLowerCase())return true;
  if(equations.has(token))return equations.get(token).has(r.id);
  if(['孙智伟','sun','zhi-wei'].includes(token))return !!r.sun;
@@ -361,7 +383,7 @@ function table(){
  for(const {f,items,pick:r} of out){
   const name=f.id+' <span>·</span> '+cats()[f.cat]+'<span class="mobile-count"> · '+items.length+'</span>',digits=speed(r);
   rows+='<a class="grid row" href="'+entryURL(f,r)+'" aria-label="'+title(f)+' · '+r.id+'"><div class="name">'+motif(f)+'<div><b>'+title(f)+'</b><small>'+name+'</small></div></div>'+
-   series(f,r,true)+
+   (r.trinomial&&filterTokens(state.q).some(k=>k==='ivv'||k.startsWith('ivd')||k===r.trinomial.pairing.code.toLowerCase())?series(ivFamily,r.trinomial,true):series(f,r,true))+
    '<div class="rho" title="'+esc('|ρ| ≈ '+r.rho.toPrecision(8)+' · '+digits.toPrecision(6)+t(' 位 / 项',' digits per term'))+'"><span>'+rate(r,5)+'</span><div class="bar"><i style="width:'+Math.min(100,Math.max(2,100*Math.log1p(digits)/Math.log(30)))+'%"></i></div></div><div class="num">'+items.length+'</div><div class="go">'+icon('arrow',19)+'</div></a>';
  }
  $('#rows').innerHTML=rows;fitRows();
@@ -369,7 +391,11 @@ function table(){
 function notify(msg){let s=$('#status');s.textContent=msg;s.classList.add('pop');clearTimeout(notify.timer);notify.timer=setTimeout(()=>s.classList.remove('pop'),2400)}
 function exportData(rows,id){
  if(!rows.length)return;
- rows=rows.map(f=>({...f,items:f.items.map(r=>({...r,latex:texText(f,r)}))}));
+ rows=rows.map(f=>({...f,items:f.items.map(r=>{
+  const entry={...r,latex:texText(f,r)};
+  if(r.trinomial)entry.trinomial={...r.trinomial,latex:texText(ivFamily,r.trinomial)};
+  return entry;
+ })}));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download=id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
  notify(t('已导出当前结果','Exported current selection'));
 }
@@ -379,6 +405,18 @@ async function copy(text){
   const ok=document.execCommand('copy');a.remove();if(!ok){prompt(t('请复制以下内容','Copy the following'),text);return}
  }
  notify(t('已复制到剪贴板','Copied to clipboard'));
+}
+// Seven type IV specializations already have K4 entries. Keep the
+// published normalization and the trinomial normalization on one page.
+const ivFamily=data.find(f=>f.id==='SIV');
+function diagonalVersion(alt){
+ if(!alt)return '';
+ return '<section class="params"><h3>'+t('等价的 IV 型写法','Equivalent type IV series')+'</h3>'+
+  block('T_{2n}(2,1)=\\binom{4n}{2n}')+
+  '<div class="formula"><div class="fbar"><strong>'+pairingHeading(alt)+'</strong><div>'+
+  ext(notes+alt.source+'.md',t('配平方证明','Proof'),'textbtn')+
+  '<button class="textbtn" id="copyIV">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button></div></div>'+
+  series(ivFamily,alt)+'</div>'+pairingInfo(alt)+alt.defs.map(s=>block(s)).join('')+'</section>';
 }
 let selected='',inside='',groupLimited=false;
 function choose(f,r){
@@ -393,7 +431,7 @@ function choose(f,r){
  if(r.sun?.more)sources.push(r.sun.more);
  if(r.square?.prior)sources.push(r.square.prior);
  const label=key=>key===r.square?.prior?t('原始公式表','Source table'):key==='sun_primed_S_list_zh'?t('权重表','Weights'):key==='sun_old_super_catalan_zh'?t('两种写法','Two forms'):key==='sun_pairing_I_V_zh'?t('配平方证明','Square completion'):key==='sun_I1_seven_zh'?t('七次配方','Degree seven'):key===r.sun?.proof&&key!==origin?t('文献对应与证明','Source and proof'):lab(key);
- const heading=r.ivg?esc(r.id)+' · '+(r.related?t('二次无理参数','Quadratic parameters'):t('有理参数','Rational parameters')):r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
+ const heading=(r.ivg||r.pairing)?pairingHeading(r):r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
  let panels=defs(f,r).map(s=>block(s)).join('');
  if(coefficientTable(r))panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+coefficients(r).map((v,i)=>'<div>'+math('p_{'+i+'}')+(r.P1?math(v):'<code>'+esc(v)+'</code>')+'</div>').join('')+'</div></details>';
  const aliases=r.aliases?.length?'<p class="aliases">'+t('原表编号','Source IDs')+'　'+r.aliases.map(esc).join(' · ')+'</p>':'';
@@ -407,12 +445,13 @@ function choose(f,r){
  const aliasSearch=filterTokens(state.q);
  const coef=coefficientTable(r)?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
  $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(r.sun?.url||notes+origin+'.md',r.sun?t('原文','Paper'):t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+provenance(f,r)+
- (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+(r.order>6?'<p class="caption">'+t('参数按重数取积。','Products count each parameter with its multiplicity.')+'</p>':'')+panels+'</section>':'')+aliases+rules+shared+
+ (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+(r.order>6?'<p class="caption">'+t('参数按重数取积。','Products count each parameter with its multiplicity.')+'</p>':'')+panels+'</section>':'')+diagonalVersion(r.trinomial)+aliases+rules+shared+
  '<details><summary>LaTeX</summary><pre>'+esc(exact)+'</pre></details>'+
  '<div class="sources">'+icon('book',18)+[...new Set(sources)].map(v=>ext(notes+v+'.md',label(v))).join('')+related+'</div>'+
  '<p class="caption">'+t('长公式可横向滚动。收敛因子按通项绝对值的根值上极限计算。','Scroll long equations sideways. The rate is the root limsup of the absolute summands. Source notes are in Chinese.')+'</p>';
  if(f.rules?.some(v=>aliasSearch.includes(v.id.toLowerCase())))$('#rules').open=true;
  $('#copy').onclick=()=>copy(exact);
+ if(r.trinomial)$('#copyIV').onclick=()=>copy(texText(ivFamily,r.trinomial));
  $('#link').onclick=()=>copy(location.href);
  document.title=r.id+' · '+(en?f.en:f.zh)+' · Pi Atlas';
 }
@@ -433,8 +472,8 @@ function sidebar(f,items){
 }
 function detail(f,r,same){
  // Keep paper and status filters available when a result opens a large family.
- const ivg=f.id==='SIV'&&state.q.trim().toLowerCase()==='ivg';
- const matches=sunMode||ivg?results().find(g=>g.f.id===f.id)?.items:null;
+ const paired=filterTokens(state.q).some(k=>trinomialGroups.includes(k));
+ const matches=sunMode||paired?results().find(g=>g.f.id===f.id)?.items:null;
  const partial=matches?.length>0&&matches.length<f.items.length;
  if(!same){
   inside='';
@@ -447,9 +486,9 @@ function detail(f,r,same){
  const download=$('#familyDL');
  function refreshList(){
   const shown=sidebar(f,groupLimited?matches:f.items);
-  const limited=(sunMode||ivg)&&shown.length<f.items.length;
+  const limited=(sunMode||paired)&&shown.length<f.items.length;
   download.disabled=limited&&!shown.length;
-  if(sunMode||ivg)download.innerHTML=icon('download',17)+(limited?t('导出所示','Export shown'):sunMode?t('导出本组','Export group'):t('导出本族','Export family'));
+  if(sunMode||paired)download.innerHTML=icon('download',17)+(limited?t('导出所示','Export shown'):sunMode?t('导出本组','Export group'):t('导出本族','Export family'));
   download.onclick=()=>exportData([limited?{...f,items:shown,pick:shown[0]?.id}:f],(sunMode?'pi-atlas-sun-':'pi-atlas-')+f.id);
  }
  choose(f,r);refreshList();fitRows();
@@ -471,6 +510,7 @@ function article(mode){
   h('收录范围','Scope')+
   para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
   para('三项式部分包括孙智伟的原式及配平方得到的其他取值。可用 5.4、6.3、7.11、8.1 或 9.2 等原文式号检索。Franel 数与 gₙ 的对应公式可从详情页互相跳转。相同通项只计一次，通式另列在族内。收录顺序与文献优先权无关。','The trinomial families include series from Zhi-Wei Sun’s lists and further evaluations obtained by completing squares. Search by an original equation number such as 5.4, 6.3, 7.11, 8.1 or 9.2. Links connect the corresponding Franel and gₙ series. A repeated summand counts once. General identities appear inside their families. Inclusion makes no claim of priority.')+
+  para('本批<a href="#atlas/ivv">47 条三项式级数</a>包含 <a href="#atlas/ivq">12 条 IV 型</a>、<a href="#atlas/ivd">15 条 IV 型对角特例</a>和 <a href="#atlas/vg">20 条 V 型</a>。其中 7 条对角式与 K4 共用条目。','The <a href="#atlas/ivv">47 trinomial evaluations</a> include <a href="#atlas/ivq">12 type IV series</a>, <a href="#atlas/ivd">15 diagonal cases</a> and <a href="#atlas/vg">20 type V series</a>. Seven diagonal cases share entries with K4.')+
   para('IV 型另收录<a href="#atlas/ivg">18 条几何收敛级数</a>。前八条直接配平方，后十条由换元得到，详情页可以跳转到起始式。','The <a href="#atlas/ivg">18 geometric type IV series</a> include eight direct square completions and ten transformations linked to their starting identities.')+
   para('<a href="#sun">孙智伟专题</a>把主表、预印本旧版和补充式汇在一起。每条都列出对应文献与式号，校正和同核替代式有单独标记。有理函数权重按分子和分母分别列出次数。','The <a href="#sun">Zhi-Wei Sun collection</a> groups the main list, historical versions and supplements. Entries link to the paper and equation and flag corrections and replacements. For rational weights we give both numerator and denominator degrees.')+
   h('怎样读表','Reading the index')+para('目录和族内列表用小数显示收敛因子。收敛因子为有理数时，详情页同时给出精确值和小数。默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','The index and family lists show decimal rates. For rational rates the entry also gives the exact value. Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
@@ -513,8 +553,8 @@ function route(keep=false){
  if((page==='atlas'||page==='sun')&&!keep)scrollPositions[page]=y;
  sunMode=mode==='sun';
  state=sunMode?sunState:atlasState;
- if(mode==='atlas'&&key==='ivg'&&!keep){
-  Object.assign(state,defaults(),{q:'IVG',m:state.m});
+ if(mode==='atlas'&&trinomialGroups.includes(key)&&!keep){
+  Object.assign(state,defaults(),{q:key.toUpperCase(),m:state.m});
   scrollPositions.atlas=0;
  }
  if(mode==='atlas'&&key==='square'&&!keep){
