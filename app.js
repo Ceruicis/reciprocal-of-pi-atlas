@@ -88,6 +88,14 @@ function squareInfo(r){
 }
 function provenance(f,r){
  if(r.square)return squareInfo(r);
+ if(r.ivg){
+  const {plus,minus}=r.ivg;
+  const kind=r.related?t('换元派生式','By substitution'):t('直接配平方','Direct square completion');
+  const degrees=math('N_+='+plus+',\\quad N_-='+minus);
+  return '<div class="provenance"><div><span class="pubtag">'+kind+'</span>'+
+    '<span>'+(r.related?t('起始式的配平方次数','Map degrees for the starting series'):t('配平方次数','Map degrees'))+' '+degrees+'</span>'+
+    '<a href="#atlas/ivg">'+t('查看全部 18 条','View all 18 series')+'</a></div></div>';
+ }
  const s=r.sun;
  if(!s)return '';
  const cite=({url,ref,loc})=>ext(url,esc(sourceLabel(ref)+(loc?' · '+loc:'')));
@@ -385,7 +393,7 @@ function choose(f,r){
  if(r.sun?.more)sources.push(r.sun.more);
  if(r.square?.prior)sources.push(r.square.prior);
  const label=key=>key===r.square?.prior?t('原始公式表','Source table'):key==='sun_primed_S_list_zh'?t('权重表','Weights'):key==='sun_old_super_catalan_zh'?t('两种写法','Two forms'):key==='sun_pairing_I_V_zh'?t('配平方证明','Square completion'):key==='sun_I1_seven_zh'?t('七次配方','Degree seven'):key===r.sun?.proof&&key!==origin?t('文献对应与证明','Source and proof'):lab(key);
- const heading=r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
+ const heading=r.ivg?esc(r.id)+' · '+(r.related?t('二次无理参数','Quadratic parameters'):t('有理参数','Rational parameters')):r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
  let panels=defs(f,r).map(s=>block(s)).join('');
  if(coefficientTable(r))panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+coefficients(r).map((v,i)=>'<div>'+math('p_{'+i+'}')+(r.P1?math(v):'<code>'+esc(v)+'</code>')+'</div>').join('')+'</div></details>';
  const aliases=r.aliases?.length?'<p class="aliases">'+t('原表编号','Source IDs')+'　'+r.aliases.map(esc).join(' · ')+'</p>':'';
@@ -395,7 +403,7 @@ function choose(f,r){
  const ruleTitle=f.id==='SVI'?t('五个参数族与勒让德边界公式','Five parameter families and the Legendre boundary formula'):t('三个连续参数通式','Three parameter identities');
  const ruleLinks=f.id==='SVI'?'<div class="sources">'+ext(notes+'sun_vi_rational_zh.md',t('三次权重通式','Cubic weights'))+ext(notes+'sun_vi_rational_weights.txt',t('五族系数表','Coefficient table'))+ext(notes+'sun_vi_telescoping_zh.md',t('相邻项消元','Eliminating adjacent terms'))+'</div>':'';
  const rules=f.rules?'<details id="rules"><summary>'+ruleTitle+'</summary>'+f.rules.map(v=>'<h4>'+esc(v.id)+'</h4>'+v.defs.map(s=>block(s)).join('')+block(v.eq)).join('')+ruleLinks+'</details>':'';
- const related=r.related?'<a href="'+(sunMode&&sunRecords.some(z=>z.id===r.related.split('/')[1])?'#sun/':'#f/')+esc(r.related)+'">'+t('对应公式 ','Related series ')+esc(r.related.split('/')[1])+icon('arrow',15)+'</a>':'';
+ const related=r.related?'<a href="'+(sunMode&&sunRecords.some(z=>z.id===r.related.split('/')[1])?'#sun/':'#f/')+esc(r.related)+'">'+(r.ivg?t('起始式 ','Starting series '):r.related.startsWith('SIV/IVG')?t('换元派生式 ','Transformed series '):t('对应公式 ','Related series '))+esc(r.related.split('/')[1])+icon('arrow',15)+'</a>':'';
  const aliasSearch=filterTokens(state.q);
  const coef=coefficientTable(r)?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
  $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(r.sun?.url||notes+origin+'.md',r.sun?t('原文','Paper'):t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+provenance(f,r)+
@@ -425,7 +433,8 @@ function sidebar(f,items){
 }
 function detail(f,r,same){
  // Keep paper and status filters available when a result opens a large family.
- const matches=sunMode?results().find(g=>g.f.id===f.id)?.items:null;
+ const ivg=f.id==='SIV'&&state.q.trim().toLowerCase()==='ivg';
+ const matches=sunMode||ivg?results().find(g=>g.f.id===f.id)?.items:null;
  const partial=matches?.length>0&&matches.length<f.items.length;
  if(!same){
   inside='';
@@ -438,9 +447,9 @@ function detail(f,r,same){
  const download=$('#familyDL');
  function refreshList(){
   const shown=sidebar(f,groupLimited?matches:f.items);
-  const limited=sunMode&&shown.length<f.items.length;
+  const limited=(sunMode||ivg)&&shown.length<f.items.length;
   download.disabled=limited&&!shown.length;
-  if(sunMode)download.innerHTML=icon('download',17)+(limited?t('导出所示','Export shown'):t('导出本组','Export group'));
+  if(sunMode||ivg)download.innerHTML=icon('download',17)+(limited?t('导出所示','Export shown'):sunMode?t('导出本组','Export group'):t('导出本族','Export family'));
   download.onclick=()=>exportData([limited?{...f,items:shown,pick:shown[0]?.id}:f],(sunMode?'pi-atlas-sun-':'pi-atlas-')+f.id);
  }
  choose(f,r);refreshList();fitRows();
@@ -462,6 +471,7 @@ function article(mode){
   h('收录范围','Scope')+
   para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
   para('三项式部分包括孙智伟的原式及配平方得到的其他取值。可用 5.4、6.3、7.11、8.1 或 9.2 等原文式号检索。Franel 数与 gₙ 的对应公式可从详情页互相跳转。相同通项只计一次，通式另列在族内。收录顺序与文献优先权无关。','The trinomial families include series from Zhi-Wei Sun’s lists and further evaluations obtained by completing squares. Search by an original equation number such as 5.4, 6.3, 7.11, 8.1 or 9.2. Links connect the corresponding Franel and gₙ series. A repeated summand counts once. General identities appear inside their families. Inclusion makes no claim of priority.')+
+  para('IV 型另收录<a href="#atlas/ivg">18 条几何收敛级数</a>。前八条直接配平方，后十条由换元得到，详情页可以跳转到起始式。','The <a href="#atlas/ivg">18 geometric type IV series</a> include eight direct square completions and ten transformations linked to their starting identities.')+
   para('<a href="#sun">孙智伟专题</a>把主表、预印本旧版和补充式汇在一起。每条都列出对应文献与式号，校正和同核替代式有单独标记。有理函数权重按分子和分母分别列出次数。','The <a href="#sun">Zhi-Wei Sun collection</a> groups the main list, historical versions and supplements. Entries link to the paper and equation and flag corrections and replacements. For rational weights we give both numerator and denominator degrees.')+
   h('怎样读表','Reading the index')+para('目录和族内列表用小数显示收敛因子。收敛因子为有理数时，详情页同时给出精确值和小数。默认列出每族的一条代表式。按速度排序时，改用当前筛选结果中该族最快或最慢的一条。每个条形的长度按每项位数的对数缩放。','The index and family lists show decimal rates. For rational rates the entry also gives the exact value. Each row displays a representative. Sorting by speed picks the fastest or slowest matching member in each family. Bars use a logarithmic scale for digits per term.')+
   block('|\\rho|=\\limsup_{n\\to\\infty}|u_n|^{1/n},\\qquad d=-\\log_{10}|\\rho|')+
@@ -503,6 +513,10 @@ function route(keep=false){
  if((page==='atlas'||page==='sun')&&!keep)scrollPositions[page]=y;
  sunMode=mode==='sun';
  state=sunMode?sunState:atlasState;
+ if(mode==='atlas'&&key==='ivg'&&!keep){
+  Object.assign(state,defaults(),{q:'IVG',m:state.m});
+  scrollPositions.atlas=0;
+ }
  if(mode==='atlas'&&key==='square'&&!keep){
   const search={vp:'素数赋值',quadratic:'二次无理数',paired:'合并相邻项'};
   Object.assign(state,defaults(),{q:search[id]||'高阶配平方',m:state.m});

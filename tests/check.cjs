@@ -128,7 +128,28 @@ for(const [id,r] of records){
 }
 assert.deepEqual(boundary.sort(),['GT01','VI-L','WN-R','ZW056']);
 const sun=[...records.values()].filter(r=>r.sun);
-assert.equal(records.size,1715);
+assert.equal(records.size,1733);
+const iv=families.find(f=>f.id==='SIV').items;
+const ivg=iv.filter(r=>r.ivg);
+assert.equal(iv.length,62);
+assert.equal(ivg.length,18);
+assert.equal(ivg.filter(r=>r.related).length,10);
+assert.equal(ivg.filter(r=>r.absRate).length,7);
+const kernels=new Set(iv.filter(r=>!r.ivg).map(ivKernel));
+function ivKernel(r){
+ const [,b,c]=r.eq.match(/T_\{2n\}\((\d+),(-?\d+)\)/);
+ return Number(b)**2/Number(c);
+}
+for(const [i,r] of ivg.entries()){
+ assert.equal(r.id,'IVG'+String(i+1).padStart(2,'0'));
+ assert(r.rho<1&&r.degree===1&&!r.sun&&!r.denDegree,r.id);
+ assert(!kernels.has(ivKernel(r)),r.id);
+ kernels.add(ivKernel(r));
+ assert(r.ivg.plus>0&&r.ivg.minus>0,r.id);
+ assert.equal(r.ivg.d,i<8?1:2);
+ if(i>=8)assert(records.get(r.related)?.sun,r.id);
+ else assert(!r.related,r.id);
+}
 assert.equal(families.length,71);
 const square=[...records.values()].filter(r=>r.square);
 assert.equal(square.length,76);

@@ -1,4 +1,4 @@
-"""Numerical regression for the eight added trinomial families. Requires mpmath.
+"""Numerical regression for the eight trinomial families and the IVG series. Requires mpmath.
 
 Read the displayed TeX, including coefficient lists and isolating intervals.
 These numerical tests supplement the symbolic checks in notes/.
@@ -189,6 +189,9 @@ if __name__ == "__main__":
     text = (Path(__file__).resolve().parents[1] / "atlas.js").read_text(encoding="utf8")
     data = json.loads(text.removeprefix("window.ATLAS=").strip().removesuffix(";"))
     rows = [r for f in data if f["id"] in FAMILIES for r in f["items"]]
+    ivg = [r for f in data if f["id"] == "SIV" for r in f["items"] if "ivg" in r]
+    assert len(ivg) == 18
+    rows.extend(ivg)
     for boundary in (False, True):
         errors = [check(r) for r in rows if bool(r.get("boundary")) == boundary]
         print(len(errors), "boundary" if boundary else "direct", "checks. Largest relative residual",
