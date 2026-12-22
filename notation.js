@@ -101,8 +101,23 @@ function constantOverPi(c) {
   return '\\frac{' + numerator + '}{' + (match ? match[2] : '') + '\\pi}';
 }
 
+function coefficientTable(r) {
+  return r.P && (r.square || r.order > 9);
+}
+
+function coefficients(r) {
+  const b = r.P1?.split(',');
+  return r.P.split(',').map((a, j) => {
+    if (!b || b[j] === '0') return a;
+    const sign = b[j].startsWith('-') ? '-' : a === '0' ? '' : '+';
+    const factor = b[j].replace(/^-/, '');
+    return (a === '0' ? '' : a) + sign + (factor === '1' ? '' : factor) +
+      '\\sqrt{' + r.radicand + '}';
+  });
+}
+
 function namedConstant(r) {
-  return r.P && r.order > 9 && !r.C.startsWith('\\frac');
+  return !r.rhs && coefficientTable(r) && !r.C.startsWith('\\frac');
 }
 
 // Only break at a multiplication or before the final equality. Joining the
@@ -154,7 +169,7 @@ function defs(f,r) {
   }
   const lines = parameters(r);
   if (r.argument && r.argument.length > 48) lines.push('q=' + r.argument);
-  if (r.P && r.order > 9) {
+  if (coefficientTable(r)) {
     if (namedConstant(r)) lines.push('C=' + r.C);
     lines.push('P(n)=\\sum_{j=0}^{' + r.degree + '}p_jn^j');
   } else if (r.P && r.degree >= 4) {
@@ -165,8 +180,8 @@ function defs(f,r) {
 
 function texText(f,r) {
   const lines = [formula(f,r), ...defs(f,r)];
-  if (r.P && r.order > 9) lines.push(...r.P.split(',').map((a,j) => 'p_{'+j+'}='+a));
+  if (coefficientTable(r)) lines.push(...coefficients(r).map((a,j) => 'p_{'+j+'}='+a));
   return lines.map(a => '$$\n' + a + '\n$$').join('\n\n');
 }
 
-if (typeof module !== 'undefined') module.exports = {formula, formulaParts, defs, texText, frac, quotient, side};
+if (typeof module !== 'undefined') module.exports = {coefficients, formula, formulaParts, defs, texText, frac, quotient, side};

@@ -128,8 +128,47 @@ for(const [id,r] of records){
 }
 assert.deepEqual(boundary.sort(),['GT01','VI-L','WN-R','ZW056']);
 const sun=[...records.values()].filter(r=>r.sun);
-assert.equal(records.size,1640);
-assert.equal(families.length,68);
+assert.equal(records.size,1715);
+assert.equal(families.length,71);
+const square=[...records.values()].filter(r=>r.square);
+assert.equal(square.length,76);
+assert.equal(new Set(square.map(r=>r.square.code)).size,76);
+assert.equal(square.filter(r=>r.square.stage==='second').length,30);
+assert.equal(square.filter(r=>r.P1).length,35);
+assert.equal(square.filter(r=>r.square.kind==='pair').length,8);
+assert.equal(records.get('P19/TA055').square.code,'SQR12');
+for(const r of square){
+ const s=r.square;
+ assert.equal(r.degree,r.order-2,r.id);
+ assert(r.order>=8&&r.order<=12,r.id);
+ if(r.P1){
+  assert.equal(r.P1.split(',').length,r.degree+1);
+  assert(r.P1.split(',').every(c=>/^-?\d+$/.test(c)));
+  assert(r.qParts[1]!=='0'&&!Number.isInteger(Math.sqrt(r.radicand)));
+ }else{
+  assert(s.vp.length>0);
+  for(const [p,k] of s.vp){
+   let valuation=0;
+   const [num,den]=r.q.replace(/^-/,'').split('/').map(BigInt);
+   for(let a=num;a%BigInt(p)===0n;a/=BigInt(p))valuation++;
+   for(let b=den;b%BigInt(p)===0n;b/=BigInt(p))valuation--;
+   assert.equal(k,valuation,r.id);
+   assert.notEqual(k%p,0,r.id);
+   test('v_{'+p+'}(q)='+k,r.id);
+  }
+  if(s.kind==='pair'){
+   const [a,b]=s.parentQ.split('/').map(BigInt);
+   assert.equal(r.q,(a*a)+'/'+(b*b));
+   test('q_0='+notation.frac(s.parentQ),r.id);
+  }
+ }
+ const full=notation.texText({defs:[]},r);
+ for(const [j,c] of notation.coefficients(r).entries()){
+  const line='p_{'+j+'}='+c;
+  assert(full.includes(line),r.id);
+  test(line,r.id);
+ }
+}
 assert.equal(sun.length,494);
 assert.equal(families.filter(f=>f.items.some(r=>r.sun)).length,40);
 assert.equal(sun.filter(r=>r.denDegree).length,57);

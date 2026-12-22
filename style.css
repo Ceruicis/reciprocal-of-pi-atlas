@@ -160,7 +160,8 @@ summary:hover{color:var(--blue)}
 details pre{white-space:pre-wrap;word-break:break-all;background:#f5f8fe;padding:16px;font:14px/1.7 var(--mono);max-height:360px;overflow:auto}
 .coeff{max-height:400px;overflow:auto}
 .coeff>div{display:flex;gap:18px;padding:8px;border-top:1px solid var(--line)}
-.coeff>div>span{min-width:43px}
+.coeff>div>span:first-child{min-width:43px}
+.coeff>div>span+span{font-size:15px;white-space:nowrap}
 .coeff code{font:14px/1.65 var(--mono);word-break:break-all}
 .aliases,.caption{font-size:13px;color:var(--soft);margin:16px 0}
 .sources{gap:16px 24px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px;font-size:14px}

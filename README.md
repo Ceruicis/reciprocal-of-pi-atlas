@@ -2,7 +2,7 @@
 
 [打开图谱 · Browse Pi Atlas](https://ceruicis.github.io/reciprocal-of-pi-atlas/) · [推导与脚本](notes/) · [孙智伟专题](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun) · [基础数据](atlas.js) · [专题数据](sun.js)
 
-这里按参数族或共同构造整理 **68 组、1,640 条** 关于 $1/\pi$ 的级数。同族特例共用一个入口，可以按编号、参数、权重次数、超几何阶数和收敛速度检索。打开条目可以复制 LaTeX、复制固定链接或导出 JSON。
+这里按参数族或共同构造整理 **71 组、1,715 条** 关于 $1/\pi$ 的级数。同族特例共用一个入口，可以按编号、参数、权重次数、超几何阶数和收敛速度检索。打开条目可以复制 LaTeX、复制固定链接或导出 JSON。
 
 A bilingual, searchable index of series for $1/\pi$. Each family has a single entry in the index. Its detail view lists individual specializations, exact formulas, and links to the mathematical notes in Chinese.
 
@@ -13,6 +13,19 @@ A bilingual, searchable index of series for $1/\pi$. Each family has a single en
 | Zhi-Wei Sun · 三项式 | [VII7](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVII/VII7) | [角点积分](notes/sun_vii7_square_zh.md) |
 | Rational cover · 有理覆盖 | [DC001](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCR/DC001) | [收敛比为 −1/640000 的公式](notes/powered_two_angle_fast_pi_zh.md) |
 | Two circles · 双圆 | [HO124](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCU/HO124) | [高阶核](notes/high_order_kernels_zh.md) · [连续参数](notes/circle_hour_families_zh.md) |
+
+## 高阶配平方 · Higher-order square completions
+
+[查看全部 76 条](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/square) · [公式与证书索引](notes/square/README.md) · [第一批证明](notes/square/first/proof.md) · [第二批证明](notes/square/second/proof.md)
+
+| 收敛比 | 直接式 | 派生式 | 例子 |
+|---|---:|---:|---|
+| [有理数，存在素数 $p\nmid v_p(q)$](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/square/vp) | 33 | [8](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/square/paired) | [SQC01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SQV/SQC01) · [SQR01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SQP/SQR01) |
+| [二次无理数](https://ceruicis.github.io/reciprocal-of-pi-atlas/#atlas/square/quadratic) | 35 | 0 | [SQT08](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SQQ/SQT08) · [SQQ01](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SQQ/SQQ01) |
+
+两批共 46 + 30 条，阶数 $r$ 为 8 至 12，权重次数为 $r-2$。SQR12 与 [TA055](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/P19/TA055) 共用一条记录。八条派生式把原式的第 $2n$ 项与第 $2n+1$ 项合并，详情页列出原比值 $q_0$ 和新比值 $q=q_0^2$。
+
+The 76 evaluations share 57 distinct Pochhammer quotients. For quadratic ratios the strings in `qParts` specify $q=a+b\sqrt d$ with $d$ stored as `radicand`. The two coefficient lists `P` and `P1` give the rational and radical parts of the weight in ascending order. For rational ratios, `square.vp` lists all pairs $(p,v_p(q))$ satisfying the condition.
 
 ## 孙智伟专题 · Zhi-Wei Sun collection
 
@@ -90,8 +103,9 @@ node tests/check.cjs
 python tests/check_sums.py
 python tests/check_trinomials.py
 python tests/check_sun.py
+python tests/check_square.py
 python notes/ten_corner_series.py --sum
 python notes/sun_vii7_square.py
 ```
 
-The structural test checks IDs, representative entries, notation, parameter counts, prime decompositions, source links and rendering. The first numerical test sums all 960 DC and HO entries. The second reads the TeX of the original 127 entries of the eight trinomial families and recomputes the sums by recurrence. It uses the Shanks transformation for the three original boundary cases. The Sun check compares the new formulas with the reference tables, checks the 126 linked IDs and 494 rates, and evaluates all 28 additional sums. See [the interval verification](notes/sun_public_1pi_intervals_zh.md) for the first 466 values, including ZW056. The final scripts check the ten corner identities and the VII7 construction.
+The structural test checks IDs, representative entries, notation, parameter counts, prime decompositions, source links and rendering. The first numerical test sums all 960 DC and HO entries. The second reads the TeX of the original 127 entries of the eight trinomial families and recomputes the sums by recurrence. It uses the Shanks transformation for the three original boundary cases. The Sun check compares the new formulas with the reference tables, checks the 126 linked IDs and 494 rates, and evaluates all 28 additional sums. See [the interval verification](notes/sun_public_1pi_intervals_zh.md) for the first 466 values, including ZW056. The square-completion check compares all 76 records with the certificates and runs interval summation with a tail bound. The final scripts check the ten corner identities and the VII7 construction.

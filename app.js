@@ -76,7 +76,18 @@ function sunFilters(){
  return '<div class="scope"><div class="sections">'+buttons.join('')+'</div>'+
   select('paper',[['',t('全部文献','All sources')],...refs.map(ref=>[ref,sourceLabel(ref)])],state.paper)+'</div>';
 }
+function squareInfo(r){
+ const s=r.square;
+ const label=s.kind==='pair'?t('合并相邻项 · 派生式','Derived by pairing terms'):
+  s.kind==='quadratic'?t('二次无理收敛比','Quadratic ratio'):t('有理收敛比','Rational ratio');
+ const detail=s.vp?math(s.vp.map(([p,k])=>'v_{'+p+'}(q)='+k).join(',\\quad ')):
+  math('q\\in\\mathbb{Q}(\\sqrt{'+r.radicand+'})\\setminus\\mathbb{Q}');
+ const parent=s.parentQ?'<span>'+t('原式','Original')+' '+math('q_0='+frac(s.parentQ)+',\\quad q=q_0^2')+'</span>':'';
+ const link=ext(notes+'square/README.md#'+s.code.toLowerCase(),t('公式索引','Formula index'));
+ return '<div class="provenance"><div><span class="pubtag">'+label+'</span>'+detail+parent+link+'</div></div>';
+}
 function provenance(f,r){
+ if(r.square)return squareInfo(r);
  const s=r.sun;
  if(!s)return '';
  const cite=({url,ref,loc})=>ext(url,esc(sourceLabel(ref)+(loc?' · '+loc:'')));
@@ -141,12 +152,13 @@ for(const f of data){
   const publication=s?[s.ref,s.loc,s.also?.ref,s.also?.loc,s.code,s.kind,'Sun Zhi-Wei 孙智伟',
     s.kind==='dual'?'对偶 conjugate':s.kind==='replacement'?'替代':s.kind==='corollary'?'推论':'',
     s.correction&&s.kind!=='replacement'?'校正 勘误 correction corrected':'',s.kernel?'卷积'+s.kernel+' type'+s.kernel:''].join(' '):'';
-  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.terms,r.boundary?'边界收敛 boundary':'',r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10),publication,r.denDegree?'有理权重 rational weight':''].join(' | ')));
+  recordSearch.set(r,norm([r.id,r.aliases?.join(' '),label,tag,r.name,r.terms,r.boundary?'边界收敛 boundary':'',r.eq,r.q,r.absRate,r.weight,r.argument,r.rhs,r.A,r.B,r.C,r.P,r.P1,r.defs?.join(' '),r.rho.toString(),r.rho.toFixed(10),publication,r.denDegree?'有理权重 rational weight':''].join(' | ')));
  }
 }
 const filterTokens=q=>q.trim().split(/\s+/).map(norm).map(v=>v.replace(/^\((\d+\.\d+)\)$/,'$1')).filter(Boolean);
 function recMatch(r,token){
  if(exactIds.has(token))return r.id===exactIds.get(token);
+ if(r.square&&token===r.square.code.slice(2).toLowerCase())return true;
  if(equations.has(token))return equations.get(token).has(r.id);
  if(['孙智伟','sun','zhi-wei'].includes(token))return !!r.sun;
  if(/^(sc\d\d|dc\d{3}|ta\d{3}|ho\d{3}|(i{1,3}|iv|v|vii|[untrhcab])\d+|cy\d-\d+)$/.test(token))return r.id.toLowerCase()===token||!!r.aliases?.some(a=>token===a.toLowerCase());
@@ -371,10 +383,11 @@ function choose(f,r){
  const lab=key=>key==='ten_corner_series_zh'?t('十条公式表','Table of ten series'):key==='cycles_3_6_proof_zh'?t('推导','Derivation'):key==='circle_hour_families_zh'?t('参数通式','Parameter formulas'):key==='two_angle_one_over_pi_results_zh'||key==='cycles_3_6_zh'?t('原始公式表','Source table'):t('推导笔记','Derivation notes');
  if(r.sun?.proof&&origin!==r.sun.proof)sources.push(r.sun.proof);
  if(r.sun?.more)sources.push(r.sun.more);
- const label=key=>key==='sun_primed_S_list_zh'?t('权重表','Weights'):key==='sun_old_super_catalan_zh'?t('两种写法','Two forms'):key==='sun_pairing_I_V_zh'?t('配平方证明','Square completion'):key==='sun_I1_seven_zh'?t('七次配方','Degree seven'):key===r.sun?.proof&&key!==origin?t('文献对应与证明','Source and proof'):lab(key);
+ if(r.square?.prior)sources.push(r.square.prior);
+ const label=key=>key===r.square?.prior?t('原始公式表','Source table'):key==='sun_primed_S_list_zh'?t('权重表','Weights'):key==='sun_old_super_catalan_zh'?t('两种写法','Two forms'):key==='sun_pairing_I_V_zh'?t('配平方证明','Square completion'):key==='sun_I1_seven_zh'?t('七次配方','Degree seven'):key===r.sun?.proof&&key!==origin?t('文献对应与证明','Source and proof'):lab(key);
  const heading=r.name&&(!en||!/[\u3400-\u9fff]/.test(r.name))?esc(r.name):title(f);
  let panels=defs(f,r).map(s=>block(s)).join('');
- if(r.P&&r.order>9)panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+r.P.split(',').map((v,i)=>'<div>'+math('p_{'+i+'}')+'<code>'+esc(v)+'</code></div>').join('')+'</div></details>';
+ if(coefficientTable(r))panels+='<details><summary>'+t('展开多项式系数','Polynomial coefficients')+' · '+(r.degree+1)+'</summary><div class="coeff">'+coefficients(r).map((v,i)=>'<div>'+math('p_{'+i+'}')+(r.P1?math(v):'<code>'+esc(v)+'</code>')+'</div>').join('')+'</div></details>';
  const aliases=r.aliases?.length?'<p class="aliases">'+t('原表编号','Source IDs')+'　'+r.aliases.map(esc).join(' · ')+'</p>':'';
  const mainEq=series(f,r);
  const exact=texText(f,r);
@@ -384,7 +397,7 @@ function choose(f,r){
  const rules=f.rules?'<details id="rules"><summary>'+ruleTitle+'</summary>'+f.rules.map(v=>'<h4>'+esc(v.id)+'</h4>'+v.defs.map(s=>block(s)).join('')+block(v.eq)).join('')+ruleLinks+'</details>':'';
  const related=r.related?'<a href="'+(sunMode&&sunRecords.some(z=>z.id===r.related.split('/')[1])?'#sun/':'#f/')+esc(r.related)+'">'+t('对应公式 ','Related series ')+esc(r.related.split('/')[1])+icon('arrow',15)+'</a>':'';
  const aliasSearch=filterTokens(state.q);
- const coef=r.order>9&&r.P?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
+ const coef=coefficientTable(r)?'<span class="cue">'+t('系数见下表','See coefficients below')+'</span>':'';
  $('#focus').innerHTML='<div class="summary">'+info+'</div><div class="formula"><div class="fbar"><strong>'+heading+'</strong><div>'+ext(r.sun?.url||notes+origin+'.md',r.sun?t('原文','Paper'):t('出处','Source'),'textbtn')+'<button class="textbtn" id="copy">'+icon('copy',16)+t('复制 LaTeX','Copy LaTeX')+'</button><button id="link" title="'+t('复制链接','Copy link')+'" aria-label="'+t('复制链接','Copy link')+'">'+icon('link',17)+'</button></div></div>'+mainEq+coef+'</div>'+provenance(f,r)+
  (panels?'<section class="params"><h3>'+t('定义与参数','Definitions and parameters')+'</h3>'+(r.order>6?'<p class="caption">'+t('参数按重数取积。','Products count each parameter with its multiplicity.')+'</p>':'')+panels+'</section>':'')+aliases+rules+shared+
  '<details><summary>LaTeX</summary><pre>'+esc(exact)+'</pre></details>'+
@@ -454,8 +467,10 @@ function article(mode){
   block('|\\rho|=\\limsup_{n\\to\\infty}|u_n|^{1/n},\\qquad d=-\\log_{10}|\\rho|')+
   para('收敛因子为 1 的条目有普通收敛的证明。此时每项增加的渐近位数为零，可用“边界收敛”筛选。','Entries with a rate of 1 have proofs of ordinary convergence. Their asymptotic gain in digits per term is zero. Use the boundary filter to find them.')+
   para('同一公式可以有多个来源编号。输入 SC05、VII7、1103、−1/640000 或 109F108 即可查找。按 / 定位搜索框。导出数据保存当前筛选结果，族内的导出按钮保存整个族。','Try SC05, VII7, 1103, −1/640000 or 109F108. Press / to focus search. Export saves the current selection. On a detail page it saves the whole family.')+
+  h('高阶配平方','Higher-order square completions')+
+  para('<a href="#atlas/square">76 条八至十二阶级数</a>的权重次数均为阶数减二。可按<a href="#atlas/square/vp">素数赋值</a>或<a href="#atlas/square/quadratic">二次无理收敛比</a>查看。前者含 <a href="#atlas/square/paired">8 条合并相邻项的派生式</a>。','The <a href="#atlas/square">76 series of orders 8 through 12</a> have polynomial weights of degree two below the order. Browse by <a href="#atlas/square/vp">prime valuation</a> or <a href="#atlas/square/quadratic">quadratic ratio</a>. The former includes <a href="#atlas/square/paired">eight series derived by pairing terms</a>.')+
   h('数据与笔记','Data and notes')+
-  para('式中 (a)ₙ 是上升阶乘。每排至多六个参数时直接列出，较长的列表用乘积表示，重复参数按重数计入。约分后的有理收敛比中，四位数及以上的分子或分母写成质因数幂的乘积。DC 和 HO 条目的多项式系数按次数从小到大保存，整数和有理数以字符串保存。近似值用于排序或选取代数根。原始推导与核验范围见各条所附资料。','Lists of up to six parameters are written out. Longer lists use products with multiplicities. Numerators and denominators of reduced rational rates are factored separately from four digits onward. DC and HO coefficients are stored in ascending order as exact strings. Decimals specify sorting values or identify algebraic roots. The linked notes describe the derivations and scope of checks.')+
+  para('式中 (a)ₙ 是上升阶乘。每排至多六个参数时直接列出，较长的列表用乘积表示，重复参数按重数计入。约分后的有理收敛比中，四位数及以上的分子或分母写成质因数幂的乘积。DC、HO 和高阶配平方条目的多项式系数按次数升序保存。搜索“高阶配平方”“素数赋值”“二次无理数”或“合并相邻项”可查看对应的公式。近似值用于排序或选取代数根。原始推导与核验范围见各条所附资料。','Lists of up to six parameters are written out. Longer lists use products with multiplicities. Numerators and denominators of reduced rational rates are factored separately from four digits onward. DC, HO and square-completion coefficients are stored in ascending order. Search for “square completion”, “valuation”, “quadratic irrational” or “paired terms” to find the corresponding series. Decimals specify sorting values or identify algebraic roots. The linked notes describe the derivations and scope of checks.')+
   block('(a)_n=\\prod_{j=0}^{n-1}(a+j),\\qquad (A)_n=\\prod_{a\\in A}(a)_n')+
   para('封面用两种相反方向的复旋转绘制曲线。调节 m 可以改变旋转对称的阶数。','The cover draws curves from two counter-rotating complex exponentials. Change m to vary their rotational symmetry.')+
   '<div class="sources">'+ext(repo+'/tree/main/notes',t('中文笔记与脚本','Notes and scripts'))+ext(repo,t('GitHub 仓库','GitHub repository'))+'</div>';
@@ -488,6 +503,11 @@ function route(keep=false){
  if((page==='atlas'||page==='sun')&&!keep)scrollPositions[page]=y;
  sunMode=mode==='sun';
  state=sunMode?sunState:atlasState;
+ if(mode==='atlas'&&key==='square'&&!keep){
+  const search={vp:'素数赋值',quadratic:'二次无理数',paired:'合并相邻项'};
+  Object.assign(state,defaults(),{q:search[id]||'高阶配平方',m:state.m});
+  scrollPositions.atlas=0;
+ }
  const f=catalogue().find(g=>g.id===key);
  const section=(mode==='about'||mode==='methods')?mode:sunMode?'sun':'atlas';
  const same=last===section+'/'+key&&!!key;
