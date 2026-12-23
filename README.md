@@ -1,6 +1,6 @@
 # Pi Atlas · 1/π 级数图谱
 
-[打开图谱 · Browse Pi Atlas](https://ceruicis.github.io/reciprocal-of-pi-atlas/) · [推导与脚本](notes/) · [孙智伟专题](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun) · [基础数据](atlas.js) · [专题数据](sun.js)
+[打开图谱 · Browse Pi Atlas](https://ceruicis.github.io/reciprocal-of-pi-atlas/) · [1/π² 附录](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2) · [推导与脚本](notes/) · [孙智伟专题](https://ceruicis.github.io/reciprocal-of-pi-atlas/#sun) · [基础数据](atlas.js) · [专题数据](sun.js)
 
 这里按参数族或共同构造整理 **71 组、1,773 条** 关于 $1/\pi$ 的级数。同族特例共用一个入口，可以按编号、参数、权重次数、超几何阶数和收敛速度检索。打开条目可以复制 LaTeX、复制固定链接或导出 JSON。
 
@@ -13,6 +13,12 @@ A bilingual, searchable index of series for $1/\pi$. Each family has a single en
 | Zhi-Wei Sun · 三项式 | [VII7](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/SVII/VII7) | [角点积分](notes/sun_vii7_square_zh.md) |
 | Rational cover · 有理覆盖 | [DC001](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCR/DC001) | [收敛比为 −1/640000 的公式](notes/powered_two_angle_fast_pi_zh.md) |
 | Two circles · 双圆 | [HO124](https://ceruicis.github.io/reciprocal-of-pi-atlas/#f/DCU/HO124) | [高阶核](notes/high_order_kernels_zh.md) · [连续参数](notes/circle_hour_families_zh.md) |
+
+## 1/π² 附录 · Supplement
+
+[独立分区](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2)收录 **38 条** 超几何级数，9 条附有证明，29 条仍为猜想。14 条有理收敛比满足对某个奇素数 $p$ 有 $p\nmid v_p(q)$，其余 24 条取二次无理数。详见[记号、出处与核验](notes/pi2.md)和[精确数据](pi2-data.js)。
+
+The supplement is counted separately from the 1,773 series for $1/\pi$. It includes [N08](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/N08) with its proof and the conjectural [Q](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/Q) and [M+](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/M+) with full coefficient tables. The proof status is preserved in both JSON and LaTeX exports.
 
 ## 高阶配平方 · Higher-order square completions
 
@@ -114,6 +120,8 @@ Run the commands below from the project root. Use Node.js for the structural che
 
 ```sh
 node tests/check.cjs
+node tests/check_pi2.cjs
+python tests/check_pi2.py
 python tests/check_sums.py
 python tests/check_trinomials.py
 python notes/iv_geometric_verify.py

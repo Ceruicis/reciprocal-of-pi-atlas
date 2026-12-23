@@ -58,7 +58,7 @@ function quotient(r) {
   return '\\frac{' + side(r.A, 'A') + '}{(1)_n^3' + side(r.B, 'B') + '}';
 }
 
-function parameters(r) {
+function parameters(r, columns = 9) {
   if (r.blocks) {
     // The three largest kernels have four half-step progressions above
     // and three unit-step progressions below, each with two cancellations.
@@ -76,7 +76,7 @@ function parameters(r) {
     const values = r[key].split(',');
     if (values.length <= directLimit) continue;
     const rows = [];
-    while (values.length) rows.push(values.splice(0,9).join(','));
+    while (values.length) rows.push(values.splice(0,columns).join(','));
     const list = rows.length === 1 ? rows[0] : '\\begin{gathered}' +
       rows.join(',\\\\') + '\\end{gathered}';
     lines.push(key + '=\\left(' + list + '\\right)');

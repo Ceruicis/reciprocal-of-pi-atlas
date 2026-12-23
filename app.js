@@ -238,7 +238,7 @@ function results(){
 function shell(section){
  const item=(where,zh,eng)=>'<a '+(section===where?'aria-current="page" ':'')+'href="#'+where+'">'+t(zh,eng)+'</a>';
  document.documentElement.lang=en?'en':'zh-CN';
- $('#mast').innerHTML='<a class="logo" href="#atlas"><img src="mark.svg" alt="" width="35" height="35">Pi Atlas</a><nav>'+item('atlas','公式图谱','Atlas')+item('sun','孙智伟专题','Zhi-Wei Sun')+item('methods','方法笔记','Methods')+item('about','关于','About')+'</nav><div class="right"><button id="lang" aria-label="'+t('Switch to English','切换中文')+'">'+icon('globe',17)+t('EN','中文')+'</button><span></span>'+ext(repo,icon('github',19)+'<span>GitHub</span>','github')+'</div>';
+ $('#mast').innerHTML='<a class="logo" href="#atlas"><img src="mark.svg" alt="" width="35" height="35">Pi Atlas</a><nav>'+item('atlas','公式图谱','Atlas')+item('sun','孙智伟专题','Zhi-Wei Sun')+item('pi2','1/π² 附录','1/π²')+item('methods','方法笔记','Methods')+item('about','关于','About')+'</nav><div class="right"><button id="lang" aria-label="'+t('Switch to English','切换中文')+'">'+icon('globe',17)+t('EN','中文')+'</button><span></span>'+ext(repo,icon('github',19)+'<span>GitHub</span>','github')+'</div>';
  $('#lang').onclick=()=>{en=!en;try{localStorage.setItem('atlas.lang',en?'en':'zh')}catch{};route(true)};
  $('#foot').innerHTML='<a href="#atlas"><img src="mark.svg" alt="" width="24" height="24">Pi Atlas</a><span>'+t('公式、参数与推导笔记','Series, parameters and derivations')+'</span>'+ext(repo,'GitHub');
 }
@@ -347,7 +347,7 @@ function fitRows(){
    const lines=[''],widths=[0];
    for(let i=0;i<parts.length;i++){
     if(i && mask&(1<<(i-1))){
-     const product=!parts[i].startsWith('=');
+     const product=!parts[i].startsWith('=')&&!parts[i].startsWith('\\overset');
      lines.push(product?'{}\\times ':'');
      widths.push(product?1.6:0);
     }
@@ -396,6 +396,9 @@ function exportData(rows,id){
   if(r.trinomial)entry.trinomial={...r.trinomial,latex:texText(ivFamily,r.trinomial)};
   return entry;
  })}));
+ saveJSON(rows,id);
+}
+function saveJSON(rows,id){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.download=id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
  notify(t('已导出当前结果','Exported current selection'));
 }
@@ -507,6 +510,7 @@ function article(mode){
  let body;
  if(isAbout){
   body=para('Pi Atlas 汇集 '+fmt(count)+' 条关于 1/π 的级数，按参数族或共同的构造分成 '+data.length+' 组。每组在目录中只出现一次，点开即可切换具体取值。','Pi Atlas groups '+fmt(count)+' series for 1/π into '+data.length+' families by shared parameters or construction. Open a family to inspect individual specializations.')+
+  '<p><a href="#pi2">'+t('1/π² 附录','The 1/π² supplement')+'</a>'+t('单独收录超几何级数，并逐条标记证明状态。',' lists hypergeometric series separately and records the proof status of each entry.')+'</p>'+
   h('收录范围','Scope')+
   para('双圆表的 836 条记录与另行计算的 124 个高阶特例按构造合并。二角表中与它们重合的条目沿用双圆编号。三至六阶循环的解按核归类，三、四阶也可从超几何分类找到。共轭复根取一个代表。','The two-circle catalogue contains 836 records plus 124 higher-order cases. Overlaps with the two-angle table retain their original IDs as aliases. Cyclic solutions are grouped by kernel. Orders three and four also occur in the hypergeometric filter. One representative is shown for each complex conjugate pair.')+
   para('三项式部分包括孙智伟的原式及配平方得到的其他取值。可用 5.4、6.3、7.11、8.1 或 9.2 等原文式号检索。Franel 数与 gₙ 的对应公式可从详情页互相跳转。相同通项只计一次，通式另列在族内。收录顺序与文献优先权无关。','The trinomial families include series from Zhi-Wei Sun’s lists and further evaluations obtained by completing squares. Search by an original equation number such as 5.4, 6.3, 7.11, 8.1 or 9.2. Links connect the corresponding Franel and gₙ series. A repeated summand counts once. General identities appear inside their families. Inclusion makes no claim of priority.')+
@@ -546,11 +550,11 @@ function article(mode){
  $('#main').innerHTML='<article class="wrap prose">'+homeLink+'<div class="eyebrow"><span></span>'+(isAbout?'PI ATLAS':'METHODS')+'</div><h1>'+name+'</h1>'+body+'</article>';
 }
 let last='',page='';
-const scrollPositions={atlas:0,sun:0};
+const scrollPositions={atlas:0,sun:0,pi2:0};
 function route(keep=false){
  const [mode,key,id]=location.hash.slice(1).split('/');
  const y=scrollY;
- if((page==='atlas'||page==='sun')&&!keep)scrollPositions[page]=y;
+ if(Object.hasOwn(scrollPositions,page)&&!keep)scrollPositions[page]=y;
  sunMode=mode==='sun';
  state=sunMode?sunState:atlasState;
  if(mode==='atlas'&&trinomialGroups.includes(key)&&!keep){
@@ -563,10 +567,12 @@ function route(keep=false){
   scrollPositions.atlas=0;
  }
  const f=catalogue().find(g=>g.id===key);
- const section=(mode==='about'||mode==='methods')?mode:sunMode?'sun':'atlas';
+ const section=(mode==='about'||mode==='methods'||mode==='pi2')?mode:sunMode?'sun':'atlas';
  const same=last===section+'/'+key&&!!key;
  shell(section);
- if((mode==='f'||sunMode)&&f){
+ if(section==='pi2'){
+  page=pi2Page(key);
+ }else if((mode==='f'||sunMode)&&f){
   detail(f,byId(f,id)||byId(f,f.pick),same);
   page='detail';
  }else if(section==='atlas'||section==='sun'){home();page=section}
@@ -591,6 +597,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input,textarea,select')){
   const el=$('input[type=search]');if(el){e.preventDefault();el.focus();el.select()}
  }
+ if(e.key==='Escape'&&page==='pi2-entry'&&!e.target.closest('input'))location.hash='pi2';
  if(e.key==='Escape'&&page==='detail'&&!e.target.closest('input'))location.hash=collectionURL();
 });
 window.addEventListener('hashchange',()=>route());
