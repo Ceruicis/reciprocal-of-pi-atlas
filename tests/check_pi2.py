@@ -8,6 +8,7 @@ import math
 from decimal import Decimal
 from fractions import Fraction as F
 from pathlib import Path
+import re
 from urllib.parse import urlsplit
 
 DATA = Path(__file__).resolve().parents[1] / 'pi2-data.js'
@@ -15,9 +16,12 @@ PROVED = {
     'AG': 'ag', 'G2401': 'g2401', 'G48': 'g48', 'G80': 'g80',
     'N05': 'c360', 'N06': 'c16807', 'N07': 'c3993',
     'N08': 'n08-n09', 'N09': 'n08-n09',
+    **dict.fromkeys(('N15','N18','C','D'), 'four-series'),
+    **dict.fromkeys(('F+','F-','H-','I+','I-','L-','P+','P-'), 'quintic-wz'),
 }
 PLACES = 100
-S = 10**260  # fixed-point scale for q, positive kernel, weights and pi
+# In V6_11+ the weight has degree 89 and coefficients of up to 179 digits.
+S = 10**800  # fixed-point scale for q, positive kernel, weights and pi
 
 
 def valuations(q):
@@ -62,6 +66,29 @@ def pi_bounds():
     a, b = atan_inv(5)
     c, d = atan_inv(239)
     return 16*a-4*d, 16*b-4*c
+
+
+def quintic_ratio(row):
+    """Read the displayed powers, including the sign of the golden-ratio exponent."""
+    a, b, sign = row['direction']
+    assert a in range(1,7) and b>=0 and math.gcd(a,b)==1 and sign in (1,-1)
+    assert (a*a+b*b)**2 < 20*a**4
+    num, den = row['argument'].removeprefix(r'\frac{').split('}{',1)
+    den, power = den.split(r'}\left(\frac{1+\sqrt5}{2}\right)^{')
+    assert int(power.removesuffix('}')) == -5*a*sign
+    assert den.endswith(r'\sqrt{5}') == bool(a%2)
+    def product(text):
+        out = 1
+        for t in text.split(r'\cdot '):
+            v,k = re.fullmatch(r'(\d+)(?:\^\{(\d+)\})?',t).groups()
+            out *= int(v)**int(k or 1)
+        return out
+    h = F(product(num),product(den.removesuffix(r'\sqrt{5}')))
+    # (sqrt(5)-sign)/2 is phi^(-sign). An odd a needs 1/sqrt(5).
+    x,y = (0,h/5) if a%2 else (h,0)
+    for _ in range(5*a):
+        x,y = (5*y-sign*x)/2,(x-sign*y)/2
+    assert [x,y] == list(map(F,row['qParts']))
 
 
 def argument(row):
@@ -116,14 +143,29 @@ def sum_bounds(a, b, weights, qlo, qhi, negative):
 
 def check(row, seen, pi):
     rid = row['id']
-    assert row['proved'] is (rid in PROVED)
+    is_extra = row.get('supplement') == 'quintic'
+    proof = 'quintic-wz' if is_extra else PROVED.get(rid)
+    if is_extra:
+        quintic_ratio(row)
+    assert row['proved'] is bool(proof)
     if row['proved']:
         link = urlsplit(row['proof'])
         assert link.scheme == 'https' and link.hostname == 'github.com'
         assert link.path.startswith('/Ceruicis/pi-series-notes/blob/')
-        assert link.path.endswith('/' + PROVED[rid] + '.tex')
+        assert link.path.endswith('/' + proof + '.tex')
+        if proof in ('four-series','quintic-wz'):
+            pdf = urlsplit(row['proofPDF'])
+            page = {'N15':2,'N18':8,'C':5,'D':10}.get(rid,1)
+            assert pdf.hostname == 'ceruicis.github.io' and pdf.fragment == f'page={page}'
+            assert pdf.path == '/reciprocal-of-pi-atlas/notes/pi2/'+proof+'.pdf'
+            assert (DATA.parent/'notes'/'pi2'/(proof+'.pdf')).read_bytes().startswith(b'%PDF-')
+            assert re.fullmatch(r'L[0-9]+', link.fragment)
+            verifier = ('verify.py' if proof=='quintic-wz' else
+                        'n15.py' if rid=='N15' else 'jacobians.py')
+            assert row['proofCheck'] == row['proof'].rsplit('/',1)[0]+'/'+verifier
+            assert ('direction' in row) == (proof=='quintic-wz')
     else:
-        assert 'proof' not in row
+        assert not {'proof','proofPDF','proofCheck','direction'} & row.keys()
     a = tuple(sorted(map(F, row['A'].split(','))))
     extra = row['B'].split(',') if row['B'] else []
     b = (F(1),)*5 + tuple(sorted(map(F, extra)))
@@ -150,23 +192,37 @@ def check(row, seen, pi):
     return Decimal(err)/Decimal(S*S)
 
 
-def main():
-    text = DATA.read_text(encoding='utf8').strip()
+def read_js(path, name):
+    text = path.read_text(encoding='utf8').strip()
     head, body = text.split('=', 1)
-    assert head.strip() == 'window.PI_SQUARED' and body.endswith(';')
-    rows = json.loads(body[:-1])
+    assert head.strip() == 'window.'+name and body.endswith(';')
+    return json.loads(body[:-1])
+
+
+def main():
+    if not __debug__:
+        raise RuntimeError('These checks need assertions. Run without -O.')
+    rows = read_js(DATA,'PI_SQUARED')
+    extra = read_js(DATA.with_name('pi2-quintic.js'),'PI_QUINTIC')
     ids = {row['id'] for row in rows}
-    assert len(ids) == len(rows) == 38 and PROVED.keys() <= ids
+    assert len(ids) == len(rows) == 38 and PROVED.keys() <= ids and len(PROVED)==21
+    assert all('supplement' not in r for r in rows)
+    assert sum('q' in r and r['proved'] for r in rows)==13
+    assert len(extra)==28 and all(r.get('supplement')=='quintic' for r in extra)
+    assert len({r['id'] for r in rows+extra})==66
+    assert len({tuple(r['direction']) for r in rows+extra if 'direction' in r})==36
+    assert [r['id'] for r in extra if r.get('name')=='T36a']==['V3_5+']
     seen, pi = set(), pi_bounds()
     errors = {}
-    for row in rows:
+    for row in rows+extra:
         try:
             errors[row['id']] = check(row, seen, pi)
         except Exception as exc:
             raise ValueError(f"failed check for {row['id']}") from exc
     worst = max(errors, key=errors.get)
-    print(f'{len(rows)} distinct series, {len(PROVED)} marked proved, '
-          f'{len(rows)-len(PROVED)} conjectural. Largest absolute error bound '
+    print(f'Main: {len(rows)} distinct series, {len(PROVED)} marked proved, '
+          f'{len(rows)-len(PROVED)} conjectural. Separate quintic family: '
+          f'{len(extra)} proved. Largest absolute error bound '
           f'({worst}) < {errors[worst]*Decimal("1.01"):.3E}.')
 
 

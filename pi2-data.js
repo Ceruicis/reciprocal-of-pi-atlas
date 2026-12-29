@@ -286,7 +286,10 @@ window.PI_SQUARED = [
       "2048",
       5
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/four-series.tex#L99",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/four-series.pdf?v=7f9a996b#page=2",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/n15.py"
   },
   {
     "id": "N18",
@@ -308,7 +311,10 @@ window.PI_SQUARED = [
       "43740",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/four-series.tex#L458",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/four-series.pdf?v=7f9a996b#page=8",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/jacobians.py"
   },
   {
     "id": "B+",
@@ -374,7 +380,10 @@ window.PI_SQUARED = [
       "160000000000",
       5
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/four-series.tex#L280",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/four-series.pdf?v=7f9a996b#page=5",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/jacobians.py"
   },
   {
     "id": "H-",
@@ -396,7 +405,15 @@ window.PI_SQUARED = [
       "29296875",
       1
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      1,
+      1,
+      1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "I+",
@@ -418,7 +435,15 @@ window.PI_SQUARED = [
       "19531250",
       5
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      1,
+      0,
+      -1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "I-",
@@ -440,7 +465,15 @@ window.PI_SQUARED = [
       "19531250",
       5
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      1,
+      0,
+      1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "F+",
@@ -462,7 +495,15 @@ window.PI_SQUARED = [
       "137329101562500",
       5
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      2,
+      1,
+      -1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "F-",
@@ -484,7 +525,15 @@ window.PI_SQUARED = [
       "137329101562500",
       5
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      2,
+      1,
+      1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "D",
@@ -506,7 +555,10 @@ window.PI_SQUARED = [
       "819904241585802240",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/four-series.tex#L570",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/four-series.pdf?v=7f9a996b#page=10",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas/jacobians.py"
   },
   {
     "id": "E+",
@@ -682,7 +734,15 @@ window.PI_SQUARED = [
       "51910400390625000000000",
       1
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      2,
+      3,
+      1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "P+",
@@ -704,7 +764,15 @@ window.PI_SQUARED = [
       "-5280598998069763183593750",
       1
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      3,
+      1,
+      -1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "P-",
@@ -726,7 +794,15 @@ window.PI_SQUARED = [
       "5280598998069763183593750",
       1
     ],
-    "proved": false
+    "proved": true,
+    "direction": [
+      3,
+      1,
+      1
+    ],
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/quintic-wz.tex#L47",
+    "proofPDF": "https://ceruicis.github.io/reciprocal-of-pi-atlas/notes/pi2/quintic-wz.pdf?v=7f9a996b#page=1",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz/verify.py"
   },
   {
     "id": "Q",
