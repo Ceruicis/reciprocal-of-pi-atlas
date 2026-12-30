@@ -264,7 +264,13 @@ window.PI_SQUARED = [
       "256",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/A_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/a6proof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/A_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": 2
   },
   {
     "id": "N15",
@@ -336,7 +342,8 @@ window.PI_SQUARED = [
       "48828125",
       5
     ],
-    "proved": false
+    "proved": false,
+    "reduction": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/twins_zh.md"
   },
   {
     "id": "B-",
@@ -358,7 +365,8 @@ window.PI_SQUARED = [
       "48828125",
       5
     ],
-    "proved": false
+    "proved": false,
+    "reduction": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/twins_zh.md"
   },
   {
     "id": "C",
@@ -580,7 +588,13 @@ window.PI_SQUARED = [
       "-3092376453120",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/E_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/eproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/E_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": 2
   },
   {
     "id": "E-",
@@ -602,7 +616,13 @@ window.PI_SQUARED = [
       "3092376453120",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/E_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/eproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/E_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": -2
   },
   {
     "id": "G+",
@@ -624,7 +644,13 @@ window.PI_SQUARED = [
       "3242591731706757120",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/GJ_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/gjproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/G_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": -2
   },
   {
     "id": "G-",
@@ -646,7 +672,13 @@ window.PI_SQUARED = [
       "3242591731706757120",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/GJ_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/gjproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/G_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": -2
   },
   {
     "id": "J+",
@@ -668,7 +700,13 @@ window.PI_SQUARED = [
       "-56998682783907840",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/GJ_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/gjproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/J_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": -6
   },
   {
     "id": "J-",
@@ -690,7 +728,13 @@ window.PI_SQUARED = [
       "18999560927969280",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/GJ_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/gjproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/J_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": 2
   },
   {
     "id": "K-",
@@ -712,7 +756,13 @@ window.PI_SQUARED = [
       "13212057600",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/K_minus_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/kproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/K_minus_certificate.json",
+    "method": "sphere",
+    "sphere": 4,
+    "mapDegree": -4
   },
   {
     "id": "L-",
@@ -846,7 +896,12 @@ window.PI_SQUARED = [
       "-612018696179906019695001600",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/M_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/mproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/M_certificate.json",
+    "method": "residue",
+    "construction": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/M_construction_zh.md"
   },
   {
     "id": "M-",
@@ -868,7 +923,12 @@ window.PI_SQUARED = [
       "4284130873259342137865011200",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/M_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/mproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/M_certificate.json",
+    "method": "residue",
+    "construction": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/M_construction_zh.md"
   },
   {
     "id": "N+",
@@ -890,7 +950,14 @@ window.PI_SQUARED = [
       "4085665581950513971200",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/N_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/n6proof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/N_certificate.json",
+    "method": "sphere",
+    "sphere": 6,
+    "mapDegree": 4,
+    "construction": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/N_construction_zh.md"
   },
   {
     "id": "N-",
@@ -912,7 +979,14 @@ window.PI_SQUARED = [
       "-12256996745851541913600",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/N_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/n6proof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/N_certificate.json",
+    "method": "sphere",
+    "sphere": 6,
+    "mapDegree": -12,
+    "construction": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/N_construction_zh.md"
   },
   {
     "id": "O-",
@@ -934,6 +1008,11 @@ window.PI_SQUARED = [
       "150613976013023747034316800",
       1
     ],
-    "proved": false
+    "proved": true,
+    "proof": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/O_zh.md",
+    "proofCheck": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/oproof.py",
+    "certificate": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/O_certificate.json",
+    "method": "stokes",
+    "differential": "https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/O_horizontal.json"
   }
 ];

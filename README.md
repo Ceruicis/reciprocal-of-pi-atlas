@@ -16,11 +16,17 @@ A bilingual, searchable index of series for $1/\pi$. Each family has a single en
 
 ## 1/π² 附录 · Supplement
 
-[原表](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2)收录 **38 条** 超几何级数，**21 条已证，17 条仍为猜想**。14 条有理收敛比满足对某个奇素数 $p$ 有 $p\nmid v_p(q)$，其余 24 条取二次无理数。详见[记号、出处与核验](notes/pi2.md)和[精确数据](pi2-data.js)。
+[原表](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2)保留 **38 条** 超几何级数，**34 条已证，4 条猜想**。仍待证明的是 AG5、B+、B− 和 Q。14 条有理收敛比满足对某个奇素数 $p$ 有 $p\nmid v_p(q)$，其余 24 条取二次无理数。详见[记号、出处与核验](notes/pi2.md)和[精确数据](pi2-data.js)。
 
-[球面映射度证明](notes/pi2/four-series.pdf)给出 N15、N18、C、D。[五分参数 WZ 证明](notes/pi2/quintic-wz.pdf)给出 F±、H−、I±、L−、P± 和一个无穷族。另有 **28 条已证特例** 归入[独立补充族](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/quintic)，单独[存储](pi2-quintic.js)、筛选和导出，不计入原表。
+[球面映射度与留数证明](https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/README_zh.md)覆盖 A、E±、G±、J±、K−、M±、N±、O− 共 13 条。[四条球面公式](notes/pi2/four-series.pdf)给出 N15、N18、C、D。[五分参数 WZ 证明](notes/pi2/quintic-wz.pdf)给出 F±、H−、I±、L−、P± 和一个无穷族。
 
-The original $1/\pi^2$ list has 21 proved entries and 17 conjectures. [Four sphere-degree proofs](https://github.com/Ceruicis/pi-series-notes/tree/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/sphere-series/atlas) and the [quintic WZ family](https://github.com/Ceruicis/pi-series-notes/tree/7f9a996b3bc32f2ff8fc406955e4ac9505770c69/quintic-wz) account for 12 of the proved entries. The [28 further examples](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/quintic) have their own count and export. Both lists are separate from the 1,773 series for $1/\pi$.
+| 单独计数 · Separate lists | 已证 · Proved | 数据 · Data | 证明 · Proofs |
+|---|---:|---|---|
+| [五分参数 WZ 族 · Quintic WZ](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/quintic) | 28 | [pi2-quintic.js](pi2-quintic.js) | [通式](notes/pi2/quintic-wz.pdf) |
+| [补充超几何级数 · Further hypergeometric series](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/more) | 6 | [pi2-more.js](pi2-more.js) | [T24a](https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/T24a_zh.md) · [三个斜率](https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/linear_pair_zh.md) · [MN1](https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/mn_wz_zh.md) · [MN2](https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/mn2_wz_zh.md) |
+| [有限和系数 · Finite-sum coefficients](https://ceruicis.github.io/reciprocal-of-pi-atlas/#pi2/finite) | 4 | [pi2-finite.js](pi2-finite.js) | [三组变换](https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/finite_pullbacks_zh.md) |
+
+The original $1/\pi^2$ list has 34 proved entries and four conjectures. The [new manuscripts and certificates](https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/README.md) cover 13 of the original 38. Each of the three additional groups above has its own count and JSON export. T0 has two proofs and counts once. All four lists are separate from the 1,773 series for $1/\pi$.
 
 ## 高阶配平方 · Higher-order square completions
 

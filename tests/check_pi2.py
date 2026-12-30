@@ -12,12 +12,23 @@ import re
 from urllib.parse import urlsplit
 
 DATA = Path(__file__).resolve().parents[1] / 'pi2-data.js'
+NEW_PROOFS = {
+    'A': 'A', 'K-': 'K_minus', 'O-': 'O',
+    **{k+s: k for k in ('E','M','N') for s in '+-'},
+    **dict.fromkeys(('G+','G-','J+','J-'), 'GJ'),
+}
+MORE = {
+    'W1': 'linear_pair', 'W2': 'linear_pair', 'T0': 'linear_pair',
+    'T24a': 'T24a', 'MN1': 'mn_wz', 'MN2': 'mn2_wz',
+}
+PROOF_BASE = 'https://github.com/Ceruicis/pi-series-notes/blob/d6d7f16582ac16b19b6327f35f3f23334bdeb5fa/sphere-series/atlas-more/'
 PROVED = {
     'AG': 'ag', 'G2401': 'g2401', 'G48': 'g48', 'G80': 'g80',
     'N05': 'c360', 'N06': 'c16807', 'N07': 'c3993',
     'N08': 'n08-n09', 'N09': 'n08-n09',
     **dict.fromkeys(('N15','N18','C','D'), 'four-series'),
     **dict.fromkeys(('F+','F-','H-','I+','I-','L-','P+','P-'), 'quintic-wz'),
+    **NEW_PROOFS,
 }
 PLACES = 100
 # In V6_11+ the weight has degree 89 and coefficients of up to 179 digits.
@@ -95,7 +106,8 @@ def argument(row):
     if 'q' in row:
         a, b, d = F(row['q']), 0, 1
         assert a and str(a) == row['q']
-        assert row['vp'] and row['vp'] == valuations(a)
+        assert row['vp'] == valuations(a)
+        assert bool(row['vp']) == (row.get('supplement') != 'more')
         assert not {'qParts', 'radicand', 'P1'} & row.keys()
     else:
         a, b = map(F, row['qParts'])
@@ -141,10 +153,38 @@ def sum_bounds(a, b, weights, qlo, qhi, negative):
     raise ArithmeticError('tail failed to converge')
 
 
+def check_new(row, proof):
+    rid = row['id']
+    assert row['proof'] == PROOF_BASE + proof + '_zh.md'
+    stem = {'A':'a6proof','N':'n6proof','K_minus':'kproof','T24a':'t24proof',
+            'E':'eproof','GJ':'gjproof','O':'oproof','M':'mproof'}.get(proof,proof)
+    assert row['proofCheck'] == PROOF_BASE + stem + '.py'
+    if proof in ('linear_pair','mn_wz','mn2_wz'):
+        assert row['method'] == 'wz'
+        assert row['step'] == [1,{'W1':1,'W2':2,'T0':3,'MN1':5,'MN2':4}[rid]]
+        assert row['companion'] == PROOF_BASE + ('linear' if proof=='linear_pair' else 'mn')+'_shift_zh.md'
+        if rid=='T0':
+            assert row['proofAlt']==PROOF_BASE+'T0_WZ_zh.md'
+            assert row['checkAlt']==PROOF_BASE+'verify_T0.py'
+        return
+    label = rid[0] if proof=='GJ' else proof
+    assert row['certificate'] == PROOF_BASE + label + '_certificate.json'
+    if proof in ('M','N'):
+        assert row['construction'] == PROOF_BASE + proof + '_construction_zh.md'
+    if proof == 'O':
+        assert row['method']=='stokes' and row['differential']==PROOF_BASE+'O_horizontal.json'
+    elif proof == 'M':
+        assert row['method']=='residue'
+    else:
+        assert row['method']=='sphere' and row['sphere']==(6 if proof=='N' else 4)
+        assert row['mapDegree']=={'A':2,'E+':2,'E-':-2,'G+':-2,'G-':-2,
+                                 'J+':-6,'J-':2,'K-':-4,'N+':4,'N-':-12,'T24a':2}[rid]
+
+
 def check(row, seen, pi):
     rid = row['id']
     is_extra = row.get('supplement') == 'quintic'
-    proof = 'quintic-wz' if is_extra else PROVED.get(rid)
+    proof = 'quintic-wz' if is_extra else PROVED.get(rid, MORE.get(rid))
     if is_extra:
         quintic_ratio(row)
     assert row['proved'] is bool(proof)
@@ -152,7 +192,10 @@ def check(row, seen, pi):
         link = urlsplit(row['proof'])
         assert link.scheme == 'https' and link.hostname == 'github.com'
         assert link.path.startswith('/Ceruicis/pi-series-notes/blob/')
-        assert link.path.endswith('/' + proof + '.tex')
+        if rid in NEW_PROOFS or rid in MORE:
+            check_new(row, proof)
+        else:
+            assert link.path.endswith('/' + proof + '.tex')
         if proof in ('four-series','quintic-wz'):
             pdf = urlsplit(row['proofPDF'])
             page = {'N15':2,'N18':8,'C':5,'D':10}.get(rid,1)
@@ -166,6 +209,8 @@ def check(row, seen, pi):
             assert ('direction' in row) == (proof=='quintic-wz')
     else:
         assert not {'proof','proofPDF','proofCheck','direction'} & row.keys()
+        if rid in ('B+','B-'):
+            assert row['reduction']==PROOF_BASE+'twins_zh.md'
     a = tuple(sorted(map(F, row['A'].split(','))))
     extra = row['B'].split(',') if row['B'] else []
     b = (F(1),)*5 + tuple(sorted(map(F, extra)))
@@ -204,17 +249,22 @@ def main():
         raise RuntimeError('These checks need assertions. Run without -O.')
     rows = read_js(DATA,'PI_SQUARED')
     extra = read_js(DATA.with_name('pi2-quintic.js'),'PI_QUINTIC')
+    more = read_js(DATA.with_name('pi2-more.js'),'PI_MORE')
     ids = {row['id'] for row in rows}
-    assert len(ids) == len(rows) == 38 and PROVED.keys() <= ids and len(PROVED)==21
+    assert len(ids) == len(rows) == 38 and PROVED.keys() <= ids and len(PROVED)==34
+    assert ids - PROVED.keys() == {'AG5','B+','B-','Q'}
     assert all('supplement' not in r for r in rows)
     assert sum('q' in r and r['proved'] for r in rows)==13
     assert len(extra)==28 and all(r.get('supplement')=='quintic' for r in extra)
-    assert len({r['id'] for r in rows+extra})==66
+    assert len(more)==6 and {r['id'] for r in more}==MORE.keys()
+    assert all(r.get('supplement')=='more' for r in more)
+    assert sum('q' in r for r in more)==5
+    assert len({r['id'] for r in rows+extra+more})==72
     assert len({tuple(r['direction']) for r in rows+extra if 'direction' in r})==36
     assert [r['id'] for r in extra if r.get('name')=='T36a']==['V3_5+']
     seen, pi = set(), pi_bounds()
     errors = {}
-    for row in rows+extra:
+    for row in rows+extra+more:
         try:
             errors[row['id']] = check(row, seen, pi)
         except Exception as exc:
@@ -222,7 +272,7 @@ def main():
     worst = max(errors, key=errors.get)
     print(f'Main: {len(rows)} distinct series, {len(PROVED)} marked proved, '
           f'{len(rows)-len(PROVED)} conjectural. Separate quintic family: '
-          f'{len(extra)} proved. Largest absolute error bound '
+          f'{len(extra)} proved. Further series: {len(more)} proved. Largest absolute error bound '
           f'({worst}) < {errors[worst]*Decimal("1.01"):.3E}.')
 
 

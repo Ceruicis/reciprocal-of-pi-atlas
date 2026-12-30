@@ -550,7 +550,7 @@ function article(mode){
  $('#main').innerHTML='<article class="wrap prose">'+homeLink+'<div class="eyebrow"><span></span>'+(isAbout?'PI ATLAS':'METHODS')+'</div><h1>'+name+'</h1>'+body+'</article>';
 }
 let last='',page='';
-const scrollPositions={atlas:0,sun:0,pi2:0,'pi2-quintic':0};
+const scrollPositions={atlas:0,sun:0,pi2:0,'pi2-quintic':0,'pi2-more':0,'pi2-finite':0};
 function route(keep=false){
  const [mode,key,id]=location.hash.slice(1).split('/');
  const y=scrollY;
@@ -597,8 +597,9 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest('input,textarea,select')){
   const el=$('input[type=search]');if(el){e.preventDefault();el.focus();el.select()}
  }
- if(e.key==='Escape'&&page==='pi2-entry'&&!e.target.closest('input'))location.hash='pi2';
- if(e.key==='Escape'&&page==='pi2-quintic-entry'&&!e.target.closest('input'))location.hash='pi2/quintic';
+ if(e.key==='Escape'&&page.startsWith('pi2')&&page.endsWith('-entry')&&!e.target.closest('input')){
+  location.hash=page.slice(0,-6).replace('-','/');
+ }
  if(e.key==='Escape'&&page==='detail'&&!e.target.closest('input'))location.hash=collectionURL();
 });
 window.addEventListener('hashchange',()=>route());
